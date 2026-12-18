@@ -30,10 +30,10 @@ run("node_modules/vitest/vitest.mjs", ["run"], testEnv);
 // Apply only the versioned Prisma migrations after validation has passed.
 if (process.env.DIRECT_URL && process.env.DATABASE_URL) {
   run("node_modules/prisma/build/index.js", ["migrate", "deploy"]);
+  run("scripts/check-runtime-db.mjs");
 } else if (process.env.VERCEL_ENV === "production") {
   throw new Error("Banco de produção não configurado. Publicação bloqueada.");
 }
-
 if (process.env.VERCEL_ENV === "production" && process.env.AI_PROVIDER === "vercel-gateway") {
   let result = "NOT_CONFIGURED";
   try {
@@ -64,5 +64,4 @@ if (process.env.VERCEL_ENV === "production" && process.env.AI_PROVIDER === "verc
   // Optional AI never prevents the core CRM from being deployed. No credentials or user data are logged.
   console.log("AI_GATEWAY_CHECK:", result);
 }
-
 run("node_modules/next/dist/bin/next", ["build"]);
