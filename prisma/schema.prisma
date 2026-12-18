@@ -66,6 +66,22 @@ model Workspace {
   importPreviewSessions ImportPreviewSession[]
   importBatchLogs       ImportBatchLog[]
   aiRequestLogs         AiRequestLog[]
+  discoverySearches     DiscoverySearch[]
+}
+
+model DiscoverySearch {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @db.Uuid
+  queryKey    String
+  status      String   @default("pending")
+  payload     Json
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  expiresAt   DateTime @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, queryKey, expiresAt])
+  @@index([workspaceId, createdAt])
 }
 
 model Membership {

@@ -46,6 +46,16 @@ Executados em `c:\Users\massa\Desktop\crm_konnexy\.worktrees\frontend`:
 
 ## 3. Decisões e Pendências de Integração
 
+## 4. Fluxo de descoberta e teste Konnexy — 18/12/2026
+
+- Nova página `/encontrar-clientes` usa contrato e cliente de descoberta integrados previamente. Seleção de serviço, segmento e região, pesquisa real em fonte aberta, candidatos com URL e data de consulta, justificativas e pontos a conferir.
+- Mostra cobertura incompleta e diferença entre prioridade de conferência e interesse de compra. Não interpreta falta de um dado na fonte como ausência na empresa. Atribuição OSM/ODbL e link do provedor Private.coffee visíveis.
+- Seleção até 20 candidatos, salvamento apenas dos IDs da sessão/candidatos e confirmação com links às fichas, funil e tarefas. Alternativas de Maps, cadastro manual e importação continuam disponíveis quando a fonte falha.
+- Rascunho editável e copiável em cada resultado, com tratamento de falha da área de transferência. Copiar não envia mensagem nem registra atividade. A edição na pesquisa serve para copiar, não para persistir uma atividade.
+- `OutreachWorkbench` na ficha permite adaptar um modelo de abordagem ao serviço da negociação. Registro de `contact_attempt` exige confirmação explícita de que o usuário fez o contato. Criação de tarefa de retorno é uma ação separada para evitar duplicação de atividade em caso de falha da tarefa. Empresa marcada Não contatar ou arquivada bloqueia essas ações.
+- Navegação e dashboard apresentam Encontrar clientes como começo do fluxo. Roteiro de pesquisa, conferência, conversa e acompanhamento usa a Konnexy como piloto, sem depender da liberação externa de IA.
+- Quatro testes adicionados em `discovery-workflow.test.tsx` e `outreach-workbench.test.tsx`: envio somente de IDs selecionados, recuperação após falha da fonte, cópia sem registro e confirmação de contato, e bloqueio Não contatar. Execução integrada a cargo do pipeline Vercel; execução Vitest local limitada pelo sandbox que bloqueia criação de processos.
+
 - Nenhum arquivo fora do escopo do Agente A foi alterado (`src/contracts/**`, `src/lib/api-client.ts`, `src/app/(protected)/layout.tsx`, `package.json`, etc. permaneceram intactos).
 - Os helpers de UI ficaram em `src/components/utils/helpers.ts` para respeitar a propriedade exclusiva de `src/lib/**`.
 - A validação ponta a ponta com as rotas reais de API (`/api/*`) e o `src/app/(protected)/layout.tsx` definitivo depende do merge/sincronização com a entrega do Agente B (`agent-b/backend`).

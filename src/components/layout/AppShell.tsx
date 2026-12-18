@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Search,
   Target,
   X,
 } from "lucide-react";
@@ -21,6 +22,7 @@ import { apiClient } from "@/lib/api-client";
 
 const NAV_ITEMS = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/encontrar-clientes", label: "Encontrar clientes", icon: Search },
   { href: "/perfis", label: "Perfis", icon: Target },
   { href: "/empresas", label: "Empresas", icon: Building2 },
   { href: "/funil", label: "Funil", icon: Filter },

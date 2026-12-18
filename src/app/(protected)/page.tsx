@@ -13,6 +13,7 @@ import { ApiClientError, apiClient } from "@/lib/api-client";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { DealStageBadge } from "@/components/ui/StatusBadge";
 import { EmptyState, LoadingState } from "@/components/ui/StateBlocks";
+import { ProspectingGuide } from "@/components/companies/ProspectingGuide";
 
 const PERIOD_OPTIONS = [
   { value: 7, label: "Últimos 7 dias" },
@@ -106,6 +107,7 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <ProspectingGuide />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-[var(--text-primary)]">Dashboard</h1>
@@ -159,14 +161,14 @@ export default function DashboardPage() {
         data.isEmpty ? (
           <EmptyState
             title="Ainda não há dados no período selecionado"
-            description="Cadastre perfis de prospecção, adicione empresas ou importe uma planilha CSV para começar a acompanhar o funil."
+            description="Busque empresas para seu serviço e salve as que deseja pesquisar. Cada nova empresa entra no funil com uma tarefa para conferir os dados antes da abordagem."
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Link
-                  href="/empresas"
+                  href="/encontrar-clientes"
                   className="rounded-md bg-[var(--accent-primary)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--accent-primary-hover)]"
                 >
-                  Ir para Empresas
+                  Buscar primeiras empresas
                 </Link>
                 <Link
                   href="/importacao"

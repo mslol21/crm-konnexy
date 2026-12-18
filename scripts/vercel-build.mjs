@@ -31,6 +31,7 @@ run("node_modules/vitest/vitest.mjs", ["run"], testEnv);
 if (process.env.DIRECT_URL && process.env.DATABASE_URL) {
   run("node_modules/prisma/build/index.js", ["migrate", "deploy"]);
   run("scripts/check-runtime-db.mjs");
+  if (process.env.VERCEL_ENV === "production") run("scripts/check-discovery.mjs");
 } else if (process.env.VERCEL_ENV === "production") {
   throw new Error("Banco de produção não configurado. Publicação bloqueada.");
 }
