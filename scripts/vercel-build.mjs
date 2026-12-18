@@ -12,7 +12,7 @@ function run(relative, args = [], env = process.env) {
 // Test migrations and persistence on the isolated validation branch first.
 if (process.env.TEST_DATABASE_URL && process.env.TEST_DIRECT_URL) {
   const testHost = new URL(process.env.TEST_DIRECT_URL).hostname.replace("-pooler", "");
-  const prodHost = new URL(process.env.DIRECT_URL).hostname.replace("-pooler", "");
+  const prodHost = process.env.DIRECT_URL ? new URL(process.env.DIRECT_URL).hostname.replace("-pooler", "") : null;
   if (testHost === prodHost) throw new Error("O banco de valida��o deve ser isolado da produ��o.");
   run("node_modules/prisma/build/index.js", ["migrate", "deploy"], {
     ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL, DIRECT_URL: process.env.TEST_DIRECT_URL,
