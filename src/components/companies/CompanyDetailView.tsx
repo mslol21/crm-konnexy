@@ -101,7 +101,9 @@ export function CompanyDetailView({ companyId }: { companyId: string }) {
 
   // Nova tarefa
   const [taskTitle, setTaskTitle] = useState("");
-  const [taskDueLocal, setTaskDueLocal] = useState("");
+  const [taskDueLocal, setTaskDueLocal] = useState(() =>
+    toLocalDateTimeInput(new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString())
+  );
   const [taskDealId, setTaskDealId] = useState("");
   const [taskError, setTaskError] = useState<string | null>(null);
   const [taskSubmitting, setTaskSubmitting] = useState(false);
@@ -416,7 +418,9 @@ export function CompanyDetailView({ companyId }: { companyId: string }) {
       });
       setTasks((prev) => [res.data, ...prev]);
       setTaskTitle("");
-      setTaskDueLocal("");
+      setTaskDueLocal(
+        toLocalDateTimeInput(new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString())
+      );
     } catch (err) {
       if (err instanceof ApiClientError) {
         setTaskError(err.message);
@@ -1014,7 +1018,7 @@ export function CompanyDetailView({ companyId }: { companyId: string }) {
                 aria-label="Prazo da tarefa"
                 type="datetime-local"
                 required
-                value={taskDueLocal || toLocalDateTimeInput(new Date().toISOString())}
+                value={taskDueLocal}
                 onChange={(e) => setTaskDueLocal(e.target.value)}
                 className="rounded-md border border-[var(--border-subtle)] bg-white px-2.5 py-1.5 text-xs"
               />
