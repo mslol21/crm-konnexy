@@ -3,6 +3,7 @@ import { DISCOVERY_REGIONS, DISCOVERY_SEGMENTS, DISCOVERY_SERVICES, type Discove
 import { AppError } from "@/server/http/errors";
 
 export const DISCOVERY_ATTRIBUTION = "Dados © OpenStreetMap contributors — ODbL. https://www.openstreetmap.org/copyright";
+export const DISCOVERY_ENDPOINT = "https://ovp.dresel.systems/api-sa/interpreter";
 export const DISCOVERY_COVERAGE = "Busca em raio aproximado de 3 km do centro da região selecionada, com até 40 registros. A cobertura do OpenStreetMap é parcial e pode estar desatualizada. Site ou telefone ausente na fonte não prova que a empresa não os possui. Prioridade é uma regra de triagem, não uma previsão de compra nem análise de IA.";
 
 const FILTERS: Record<DiscoverySearchInput["segment"], string[]> = {
@@ -16,7 +17,7 @@ const FILTERS: Record<DiscoverySearchInput["segment"], string[]> = {
 };
 export function buildDiscoveryQuery(input: DiscoverySearchInput): string {
   const area = DISCOVERY_REGIONS[input.region];
-  return `[out:json][timeout:18][maxsize:4194304];(${FILTERS[input.segment].map(filter =>
+  return `[out:json][timeout:18][maxsize:33554432];(${FILTERS[input.segment].map(filter =>
     `nwr(around:3000,${area.lat},${area.lon})["name"]${filter};`).join("")});out tags center 40;`;
 }
 
@@ -87,9 +88,10 @@ export function parseDiscoveryResponse(data: unknown, input: DiscoverySearchInpu
 export async function fetchDiscoveryCandidates(input: DiscoverySearchInput, observedAt: string): Promise<DiscoveryCandidate[]> {
   try {
     // The provider explicitly permits commercial use without API keys. Never send user/company notes.
-    const response = await fetch(`https://overpass.private.coffee/api/interpreter?${new URLSearchParams({ data: buildDiscoveryQuery(input) })}`, {
-      method: "GET", cache: "no-store", signal: AbortSignal.timeout(25000), redirect: "follow",
-      headers: { "User-Agent": "KonnexyCRM/1.0 (+https://crm.konnexy.com.br)", Accept: "application/json" },
+    const response = await fetch(DISCOVERY_ENDPOINT, {
+      method: "POST", cache: "no-store", signal: AbortSignal.timeout(25000), redirect: "follow",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "KonnexyCRM/1.0 (+https://crm.konnexy.com.br)", Accept: "application/json" },
+      body: new URLSearchParams({ data: buildDiscoveryQuery(input) }),
     });
     if (!response.ok) throw new Error(`Provider HTTP ${response.status}`);
     const text = await response.text();

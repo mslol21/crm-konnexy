@@ -37,4 +37,16 @@ describe("busca pública e triagem honesta", () => {
     try { await expect(fetchDiscoveryCandidates(input, observedAt)).rejects.toMatchObject({ status: 503, code: "UPSTREAM_UNAVAILABLE" }); }
     finally { mock.mockRestore(); }
   });
+  it("consulta o endpoint da América do Sul com consulta limitada e recebe empresas", async () => {
+    const mock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ elements: [
+      { type: "node", id: 2, tags: { name: "Empresa fictícia do teste de protocolo" } },
+    ] }), { status: 200 }));
+    try {
+      expect(await fetchDiscoveryCandidates(input, observedAt)).toHaveLength(1);
+      const [url, options] = mock.mock.calls[0];
+      expect(url).toBe("https://ovp.dresel.systems/api-sa/interpreter");
+      expect(options?.method).toBe("POST");
+      expect(String(options?.body)).toContain("data=");
+    } finally { mock.mockRestore(); }
+  });
 });

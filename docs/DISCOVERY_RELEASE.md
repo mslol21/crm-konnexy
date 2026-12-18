@@ -14,7 +14,7 @@ O salvamento inicial cria evidência pública, perfil Konnexy correspondente ao 
 
 ## Fonte gratuita
 
-Endpoint: https://overpass.private.coffee/api/interpreter. Termos e privacidade: https://overpass.private.coffee/. A operadora permite uso comercial sem cadastro/chave. Não são enviados dados de clientes, nomes do usuário ou notas; somente região e categoria fixas. Limite interno de 8 buscas novas por workspace em 24 horas, intervalo de 30 segundos e cache de sete dias. Retorno limitado a 40 objetos. Não há dependência de API paga ou de IA para este fluxo.
+Endpoint: https://ovp.dresel.systems/api-sa/interpreter. Termos e privacidade: https://ovp.dresel.systems/faq.html. A operadora permite uso comercial sem cadastro/chave. Não são enviados dados de clientes, nomes do usuário ou notas; somente região e categoria fixas. Limite interno de 8 buscas novas por workspace em 24 horas, intervalo de 30 segundos e cache de sete dias. Retorno limitado a 40 objetos. Não há dependência de API paga ou de IA para este fluxo.
 
 Dados © OpenStreetMap contributors, ODbL: https://www.openstreetmap.org/copyright. Atribuição aparece nos resultados e nas notas exportadas. A cobertura é parcial; dados podem estar antigos. Telefone/site ausente na fonte não demonstra ausência na empresa. A triagem organiza a conferência pelos dados disponíveis e não estima chance de compra. Em falhas de rede a tela apresenta erro explícito e acesso a pesquisa manual/CSV; não inventa empresas.
 
