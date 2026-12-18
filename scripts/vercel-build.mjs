@@ -4,7 +4,7 @@ import path from "node:path";
 function run(relative, args = [], env = process.env) {
   const result = spawnSync(process.execPath, [path.resolve(relative), ...args], { stdio: "inherit", env });
   if (result.error || result.status !== 0) {
-    console.error("Etapa de valida��o falhou:", relative);
+    console.error("Etapa de validação falhou:", relative);
     process.exit(result.status || 1);
   }
 }
@@ -13,7 +13,7 @@ function run(relative, args = [], env = process.env) {
 if (process.env.TEST_DATABASE_URL && process.env.TEST_DIRECT_URL) {
   const testHost = new URL(process.env.TEST_DIRECT_URL).hostname.replace("-pooler", "");
   const prodHost = process.env.DIRECT_URL ? new URL(process.env.DIRECT_URL).hostname.replace("-pooler", "") : null;
-  if (testHost === prodHost) throw new Error("O banco de valida��o deve ser isolado da produ��o.");
+  if (testHost === prodHost) throw new Error("O banco de validação deve ser isolado da produção.");
   run("node_modules/prisma/build/index.js", ["migrate", "deploy"], {
     ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL, DIRECT_URL: process.env.TEST_DIRECT_URL,
   });
@@ -31,6 +31,6 @@ run("node_modules/vitest/vitest.mjs", ["run"], testEnv);
 if (process.env.DIRECT_URL && process.env.DATABASE_URL) {
   run("node_modules/prisma/build/index.js", ["migrate", "deploy"]);
 } else if (process.env.VERCEL_ENV === "production") {
-  throw new Error("Banco de produ��o n�o configurado. Publica��o bloqueada.");
+  throw new Error("Banco de produção não configurado. Publicação bloqueada.");
 }
 run("node_modules/next/dist/bin/next", ["build"]);

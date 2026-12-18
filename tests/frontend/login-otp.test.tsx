@@ -11,8 +11,8 @@ const status = { demoMode: false, authConfigured: true, dbConfigured: true, aiCo
 
 afterEach(() => { vi.restoreAllMocks(); vi.clearAllMocks(); });
 
-describe("Login por c�digo", () => {
-  it("solicita c�digo apenas ap�s a��o e s� navega com sess�o autorizada", async () => {
+describe("Login por código", () => {
+  it("solicita código apenas após ação e só navega com sessão autorizada", async () => {
     vi.spyOn(apiClient, "getSession").mockResolvedValueOnce({ data: status }).mockResolvedValueOnce({
       data: { ...status, authenticated: true, user: { id: "owner", name: "Owner", email: "owner@example.com" },
         workspace: { id: "11111111-1111-4111-8111-111111111111", name: "CRM" } },
@@ -20,29 +20,29 @@ describe("Login por c�digo", () => {
     const post = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}", { status: 200 }));
     render(<LoginPage />);
     const user = userEvent.setup();
-    const send = await screen.findByRole("button", { name: "Enviar c�digo de acesso" });
+    const send = await screen.findByRole("button", { name: "Enviar código de acesso" });
     expect(post).not.toHaveBeenCalled();
     await user.type(screen.getByLabelText("E-mail"), "owner@example.com");
     await user.click(send);
     expect(post).toHaveBeenCalledWith("/api/auth/email-otp/send-verification-otp", expect.objectContaining({
       body: JSON.stringify({ email: "owner@example.com", type: "sign-in" }),
     }));
-    await user.type(await screen.findByLabelText("C�digo de acesso"), "123456");
+    await user.type(await screen.findByLabelText("Código de acesso"), "123456");
     await user.click(screen.getByRole("button", { name: "Entrar" }));
     await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/"));
   });
 
-  it("exibe erro e n�o navega quando a sess�o n�o tem acesso ao workspace", async () => {
+  it("exibe erro e não navega quando a sessão não tem acesso ao workspace", async () => {
     vi.spyOn(apiClient, "getSession").mockResolvedValue({ data: status });
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response("{}", { status: 200 }));
     render(<LoginPage />);
     const user = userEvent.setup();
-    await screen.findByRole("button", { name: "Enviar c�digo de acesso" });
+    await screen.findByRole("button", { name: "Enviar código de acesso" });
     await user.type(screen.getByLabelText("E-mail"), "owner@example.com");
-    await user.click(screen.getByRole("button", { name: "Enviar c�digo de acesso" }));
-    await user.type(await screen.findByLabelText("C�digo de acesso"), "123456");
+    await user.click(screen.getByRole("button", { name: "Enviar código de acesso" }));
+    await user.type(await screen.findByLabelText("Código de acesso"), "123456");
     await user.click(screen.getByRole("button", { name: "Entrar" }));
-    expect(await screen.findByText(/N�o foi poss�vel liberar o acesso ao CRM/)).toBeInTheDocument();
+    expect(await screen.findByText(/Não foi possível liberar o acesso ao CRM/)).toBeInTheDocument();
     expect(navigation.replace).not.toHaveBeenCalled();
   });
 });

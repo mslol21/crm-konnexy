@@ -4,17 +4,17 @@ import { expect, it } from "vitest";
 import { CreateCompanySchema, CreateDealSchema, CreateProspectingProfileSchema, CreateTaskSchema } from "@/contracts";
 import { PrismaCrmRepository } from "@/server/repositories/prisma-crm-repository";
 
-it.skipIf(!process.env.TEST_DATABASE_URL)("persiste o fluxo comercial e isola workspaces no Neon de valida��o", async () => {
+it.skipIf(!process.env.TEST_DATABASE_URL)("persiste o fluxo comercial e isola workspaces no Neon de validação", async () => {
   const prisma = new PrismaClient({ datasources: { db: { url: process.env.TEST_DATABASE_URL } } });
   const workspaceId = randomUUID();
   try {
-    await prisma.workspace.create({ data: { id: workspaceId, name: "[TESTE DESCART�VEL] Persist�ncia CRM" } });
+    await prisma.workspace.create({ data: { id: workspaceId, name: "[TESTE DESCARTÁVEL] Persistência CRM" } });
     const repo = new PrismaCrmRepository(prisma);
     const profile = await repo.createProfile(workspaceId, CreateProspectingProfileSchema.parse({
-      name: "Perfil de teste", offer: "Site", segments: ["Loja"], regions: ["S�o Paulo"],
+      name: "Perfil de teste", offer: "Site", segments: ["Loja"], regions: ["São Paulo"],
     }));
     const { company } = await repo.createCompany(workspaceId, CreateCompanySchema.parse({
-      name: "Empresa fict�cia de teste", city: "S�o Paulo", segment: "Loja", website: "https://example.invalid",
+      name: "Empresa fictícia de teste", city: "São Paulo", segment: "Loja", website: "https://example.invalid",
     }));
     const reloadedRepo = new PrismaCrmRepository(prisma);
     expect((await reloadedRepo.getCompanyById(workspaceId, company.id))?.name).toBe(company.name);
@@ -23,7 +23,7 @@ it.skipIf(!process.env.TEST_DATABASE_URL)("persiste o fluxo comercial e isola wo
       companyId: company.id, prospectingProfileId: profile.id, service: "Site de teste", estimatedValueCents: 59700,
     }));
     const qualified = await repo.updateDeal(workspaceId, deal.id, {
-      version: deal.version, stage: "qualified", confirmedNeedNote: "Necessidade confirmada em cen�rio fict�cio de teste.",
+      version: deal.version, stage: "qualified", confirmedNeedNote: "Necessidade confirmada em cenário fictício de teste.",
     });
     const won = await repo.updateDeal(workspaceId, deal.id, { version: qualified.version, stage: "won", agreedValueCents: 59700 });
     expect(won.stage).toBe("won");

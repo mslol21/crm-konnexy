@@ -19,7 +19,7 @@ function send(email: string, origin = "https://crm.example.com") {
 }
 
 describe("OTP privado", () => {
-  it("n�o encaminha pedidos de c�digo para terceiros", async () => {
+  it("não encaminha pedidos de código para terceiros", async () => {
     expect((await send("stranger@example.com")).status).toBe(403);
     expect(mock.post).not.toHaveBeenCalled();
   });
@@ -27,13 +27,13 @@ describe("OTP privado", () => {
     expect((await send("owner@example.com", "https://evil.example")).status).toBe(403);
     expect(mock.post).not.toHaveBeenCalled();
   });
-  it("encaminha corpo �ntegro para o provedor ap�s validar propriet�rio e origem", async () => {
+  it("encaminha corpo íntegro para o provedor após validar proprietário e origem", async () => {
     const response = await send("owner@example.com");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ email: "owner@example.com", type: "sign-in" });
     expect(mock.post).toHaveBeenCalledTimes(1);
   });
-  it("n�o libera c�digo se o propriet�rio n�o estiver configurado", async () => {
+  it("não libera código se o proprietário não estiver configurado", async () => {
     vi.stubEnv("OWNER_EMAIL", "");
     expect((await send("owner@example.com")).status).toBe(503);
     expect(mock.post).not.toHaveBeenCalled();

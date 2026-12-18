@@ -17,7 +17,7 @@ describe("CompanyDetailView - Bloqueio doNotContact e Painel de IA", () => {
     vi.restoreAllMocks();
   });
 
-  it("exibe badge N�O CONTATAR e bloqueia prepara��o de rascunho de abordagem na IA", async () => {
+  it("exibe badge NÃO CONTATAR e bloqueia preparação de rascunho de abordagem na IA", async () => {
     const blockedCompany = { ...DEMO_COMPANIES[0], doNotContact: true };
 
     vi.spyOn(apiClient, "getCompany").mockResolvedValue({ data: blockedCompany });
@@ -67,10 +67,10 @@ describe("CompanyDetailView - Bloqueio doNotContact e Painel de IA", () => {
           ],
           hypotheses: ["Atendimento manual pode gerar perda de leads."],
           unknowns: ["Volume mensal de pacientes."],
-          fitReasons: ["Segmento compat�vel com o perfil."],
-          needSignals: ["Aus�ncia de agendamento online."],
+          fitReasons: ["Segmento compatível com o perfil."],
+          needSignals: ["Ausência de agendamento online."],
           priority: "low",
-          priorityReasons: ["Empresa marcada como N�o contatar."],
+          priorityReasons: ["Empresa marcada como Não contatar."],
           qualificationQuestions: [],
           outreachDraft: null,
         },
@@ -80,11 +80,11 @@ describe("CompanyDetailView - Bloqueio doNotContact e Painel de IA", () => {
     render(<CompanyDetailView companyId={blockedCompany.id} />);
 
     await waitFor(() => {
-      expect(screen.getByText("N�O CONTATAR")).toBeInTheDocument();
+      expect(screen.getByText("NÃO CONTATAR")).toBeInTheDocument();
     });
 
     expect(
-      screen.getByText(/Prepara��o de abordagem bloqueada \(N�o contatar\)/i)
+      screen.getByText(/Preparação de abordagem bloqueada \(Não contatar\)/i)
     ).toBeInTheDocument();
 
     const outreachCheckbox = screen.getByRole("checkbox", {
@@ -95,7 +95,7 @@ describe("CompanyDetailView - Bloqueio doNotContact e Painel de IA", () => {
 
     const user = userEvent.setup();
     await user.click(screen.getByRole("checkbox", { name: /Confirmo que os dados/i }));
-    await user.click(screen.getByRole("button", { name: /Executar an�lise por IA/i }));
+    await user.click(screen.getByRole("button", { name: /Executar análise por IA/i }));
 
     await waitFor(() => {
       expect(createAnalysisSpy).toHaveBeenCalledWith(
@@ -106,7 +106,7 @@ describe("CompanyDetailView - Bloqueio doNotContact e Painel de IA", () => {
           evidenceIds: [DEMO_EVIDENCES[0].id],
         })
       );
-      expect(screen.getByText("Informado pelo usu�rio")).toBeInTheDocument();
+      expect(screen.getByText("Informado pelo usuário")).toBeInTheDocument();
     });
   });
 });

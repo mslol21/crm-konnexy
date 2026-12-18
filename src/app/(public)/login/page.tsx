@@ -25,7 +25,7 @@ export default function LoginPage() {
   async function confirmAuthorizedSession() {
     const result = await apiClient.getSession();
     if (!result.data.authenticated) {
-      throw new Error("N�o foi poss�vel liberar o acesso ao CRM. Verifique a permiss�o do propriet�rio e a conex�o com o banco.");
+      throw new Error("Não foi possível liberar o acesso ao CRM. Verifique a permissão do proprietário e a conexão com o banco.");
     }
     router.replace("/");
     router.refresh();
@@ -41,7 +41,7 @@ export default function LoginPage() {
     if (!response.ok) {
       throw new Error(response.status === 429
         ? "Muitas tentativas. Aguarde alguns instantes antes de tentar novamente."
-        : "N�o foi poss�vel autenticar. Confira o e-mail e o c�digo, ou solicite um novo c�digo.");
+        : "Não foi possível autenticar. Confira o e-mail e o código, ou solicite um novo código.");
     }
   }
 
@@ -58,7 +58,7 @@ export default function LoginPage() {
         await confirmAuthorizedSession();
       }
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : "Falha de comunica��o. Tente novamente.");
+      setFormError(error instanceof Error ? error.message : "Falha de comunicação. Tente novamente.");
     } finally {
       setSubmitting(false);
     }
@@ -79,7 +79,7 @@ export default function LoginPage() {
         if (err instanceof ApiClientError) {
           setSessionError(err.message);
         } else {
-          setSessionError("N�o foi poss�vel verificar o estado da sess�o.");
+          setSessionError("Não foi possível verificar o estado da sessão.");
         }
       } finally {
         if (active) setLoadingSession(false);
@@ -116,7 +116,7 @@ export default function LoginPage() {
       });
 
       if (!response.ok) {
-        let message = "Credenciais inv�lidas ou acesso n�o autorizado.";
+        let message = "Credenciais inválidas ou acesso não autorizado.";
         try {
           const parsed = (await response.json()) as {
             error?: { message?: string };
@@ -128,7 +128,7 @@ export default function LoginPage() {
             message = parsed.message;
           }
         } catch {
-          // Mant�m mensagem padr�o
+          // Mantém mensagem padrão
         }
         setFormError(message);
         return;
@@ -136,7 +136,7 @@ export default function LoginPage() {
 
       await confirmAuthorizedSession();
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : "Erro de comunica��o ao tentar autenticar.");
+      setFormError(error instanceof Error ? error.message : "Erro de comunicação ao tentar autenticar.");
     } finally {
       setSubmitting(false);
     }
@@ -153,7 +153,7 @@ export default function LoginPage() {
       if (err instanceof ApiClientError) {
         setFormError(err.message);
       } else {
-        setFormError("N�o foi poss�vel iniciar o modo demonstra��o.");
+        setFormError("Não foi possível iniciar o modo demonstração.");
       }
     } finally {
       setDemoSubmitting(false);
@@ -169,30 +169,30 @@ export default function LoginPage() {
           </p>
           <h1 className="mt-1 text-xl font-bold text-[var(--text-primary)]">Acesso Interno</h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Uso exclusivo do propriet�rio autorizado. Cadastro p�blico desabilitado.
+            Uso exclusivo do proprietário autorizado. Cadastro público desabilitado.
           </p>
         </div>
 
         {loadingSession ? (
-          <LoadingState message="Verificando sess�o..." />
+          <LoadingState message="Verificando sessão..." />
         ) : (
           <div className="space-y-4">
             {sessionError ? (
-              <AlertBanner variant="error" title="Erro de conex�o" message={sessionError} />
+              <AlertBanner variant="error" title="Erro de conexão" message={sessionError} />
             ) : null}
 
             {session && !session.authConfigured ? (
               <AlertBanner
                 variant="warning"
-                title="Autentica��o n�o configurada"
-                message="As vari�veis de autentica��o (Neon Auth) n�o est�o configuradas neste ambiente."
+                title="Autenticação não configurada"
+                message="As variáveis de autenticação (Neon Auth) não estão configuradas neste ambiente."
               />
             ) : null}
 
             {formError ? <AlertBanner variant="error" message={formError} /> : null}
 
             <div className="flex gap-2" aria-label="Forma de acesso">
-              {([ ["code", "C�digo por e-mail"], ["password", "Senha"] ] as const).map(([value, label]) => (
+              {([ ["code", "Código por e-mail"], ["password", "Senha"] ] as const).map(([value, label]) => (
                 <button key={value} type="button" aria-pressed={method === value}
                   disabled={submitting}
                   onClick={() => { setMethod(value); setFormError(null); setOtp(""); setPassword(""); setCodeSent(false); }}
@@ -242,9 +242,9 @@ export default function LoginPage() {
                 />
               </div> : codeSent ? <div>
                 <p role="status" className="mb-3 text-sm text-[var(--text-secondary)]">
-                  C�digo solicitado. Verifique a caixa de entrada e o spam do seu e-mail autorizado.
+                  Código solicitado. Verifique a caixa de entrada e o spam do seu e-mail autorizado.
                 </p>
-                <label htmlFor="login-code" className="block text-sm font-medium">C�digo de acesso</label>
+                <label htmlFor="login-code" className="block text-sm font-medium">Código de acesso</label>
                 <input id="login-code" type="text" inputMode="numeric" autoComplete="one-time-code"
                   required minLength={6} maxLength={6} pattern="[0-9]{6}" value={otp}
                   onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -252,9 +252,9 @@ export default function LoginPage() {
                   className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm" />
                 <button type="button" disabled={submitting}
                   onClick={() => { setCodeSent(false); setOtp(""); setFormError(null); }}
-                  className="mt-2 text-sm underline">Solicitar outro c�digo</button>
+                  className="mt-2 text-sm underline">Solicitar outro código</button>
               </div> : <p className="text-sm text-[var(--text-secondary)]">
-                Receba um c�digo para entrar sem precisar criar uma senha.
+                Receba um código para entrar sem precisar criar uma senha.
               </p>}
 
               <button
@@ -262,14 +262,14 @@ export default function LoginPage() {
                 disabled={submitting || !session?.authConfigured}
                 className="w-full rounded-md bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {submitting ? "Aguarde..." : method === "code" && !codeSent ? "Enviar c�digo de acesso" : "Entrar"}
+                {submitting ? "Aguarde..." : method === "code" && !codeSent ? "Enviar código de acesso" : "Entrar"}
               </button>
             </form>
 
             {session?.demoMode ? (
               <div className="border-t border-[var(--border-subtle)] pt-4">
                 <p className="mb-2 text-xs font-medium text-amber-900">
-                  Ambiente local com modo demonstra��o habilitado:
+                  Ambiente local com modo demonstração habilitado:
                 </p>
                 <button
                   type="button"
@@ -278,8 +278,8 @@ export default function LoginPage() {
                   className="w-full rounded-md border border-amber-400 bg-amber-100 px-4 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-200 disabled:opacity-50"
                 >
                   {demoSubmitting
-                    ? "Iniciando demonstra��o..."
-                    : "Entrar em Modo Demonstra��o Local (Dados Fict�cios)"}
+                    ? "Iniciando demonstração..."
+                    : "Entrar em Modo Demonstração Local (Dados Fictícios)"}
                 </button>
               </div>
             ) : null}

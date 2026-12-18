@@ -20,7 +20,7 @@ async function handleAuthProxy(request: Request, context: RouteContext) {
     return jsonError(
       403,
       "FORBIDDEN",
-      "Cadastro p�blico desativado. Acesso restrito ao propriet�rio autorizado."
+      "Cadastro público desativado. Acesso restrito ao proprietário autorizado."
     );
   }
 
@@ -32,26 +32,26 @@ async function handleAuthProxy(request: Request, context: RouteContext) {
     try {
       validateCsrf(request);
     } catch {
-      return jsonError(403, "CSRF_REJECTED", "Origem n�o autorizada.");
+      return jsonError(403, "CSRF_REJECTED", "Origem não autorizada.");
     }
     const ownerEmail = process.env.OWNER_EMAIL?.trim().toLowerCase();
     if (!ownerEmail) {
-      return jsonError(503, "NOT_CONFIGURED", "Acesso por c�digo n�o configurado.");
+      return jsonError(503, "NOT_CONFIGURED", "Acesso por código não configurado.");
     }
     let body: { email?: unknown; type?: unknown };
     try {
       const raw = await request.clone().text();
-      if (raw.length > 4096) return jsonError(422, "VALIDATION_ERROR", "Requisi��o inv�lida.");
+      if (raw.length > 4096) return jsonError(422, "VALIDATION_ERROR", "Requisição inválida.");
       body = JSON.parse(raw);
     } catch {
-      return jsonError(422, "VALIDATION_ERROR", "Requisi��o inv�lida.");
+      return jsonError(422, "VALIDATION_ERROR", "Requisição inválida.");
     }
     if (!body || typeof body.email !== "string" ||
         body.email.trim().toLowerCase() !== ownerEmail) {
-      return jsonError(403, "FORBIDDEN", "Acesso restrito ao propriet�rio autorizado.");
+      return jsonError(403, "FORBIDDEN", "Acesso restrito ao proprietário autorizado.");
     }
     if (authPath === "email-otp/send-verification-otp" && body.type !== "sign-in") {
-      return jsonError(422, "VALIDATION_ERROR", "Tipo de c�digo n�o permitido.");
+      return jsonError(422, "VALIDATION_ERROR", "Tipo de código não permitido.");
     }
   }
 
@@ -60,7 +60,7 @@ async function handleAuthProxy(request: Request, context: RouteContext) {
     return jsonError(
       503,
       "NOT_CONFIGURED",
-      "Neon Auth n�o est� configurado neste ambiente."
+      "Neon Auth não está configurado neste ambiente."
     );
   }
 
@@ -68,7 +68,7 @@ async function handleAuthProxy(request: Request, context: RouteContext) {
   const method = request.method.toUpperCase() as keyof typeof handler;
   const fn = handler[method];
   if (!fn) {
-    return NextResponse.json({ error: { code: "FORBIDDEN", message: "M�todo n�o suportado." } }, { status: 405 });
+    return NextResponse.json({ error: { code: "FORBIDDEN", message: "Método não suportado." } }, { status: 405 });
   }
 
   return fn(request, { params: Promise.resolve({ path }) });
