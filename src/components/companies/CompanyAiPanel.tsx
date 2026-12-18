@@ -3,8 +3,15 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Sparkles, Ban } from "lucide-react";
 import {
+  ANALYSIS_PLAYBOOKS,
+  AUDIT_CONTROL_DOMAIN_LABELS,
+  AUDIT_CONTROL_STATUS_LABELS,
+  PROSPECTING_BRANCH_LABELS,
   formatDateTimePtBr,
+  getPlaybookMetadata,
   type Analysis,
+  type AnalysisPlaybookId,
+  type AuditControlStatus,
   type Company,
   type Evidence,
   type ProspectingProfile,
@@ -27,6 +34,12 @@ const VERIFICATION_LABELS = {
   externally_verified: "Verificado externamente",
 } as const;
 
+const AUDIT_STATUS_STYLES: Record<AuditControlStatus, string> = {
+  passed: "border-emerald-300 bg-emerald-50 text-emerald-900",
+  gap_observed: "border-amber-300 bg-amber-50 text-amber-900",
+  unchecked: "border-slate-300 bg-slate-100 text-slate-700",
+};
+
 export function CompanyAiPanel({
   company,
   profiles,
@@ -35,6 +48,8 @@ export function CompanyAiPanel({
   onAnalysisCreated,
 }: CompanyAiPanelProps) {
   const [selectedProfileId, setSelectedProfileId] = useState<string>(profiles[0]?.id ?? "");
+  const [selectedPlaybookId, setSelectedPlaybookId] =
+    useState<AnalysisPlaybookId>("full_diagnostic");
   const [selectedEvidenceIds, setSelectedEvidenceIds] = useState<string[]>(
     evidences.map((e) => e.id)
   );
@@ -46,6 +61,7 @@ export function CompanyAiPanel({
 
   const effectiveProfileId = selectedProfileId || profiles[0]?.id || "";
   const effectivePrepareOutreach = company.doNotContact ? false : prepareOutreachDraft;
+  const activePlaybook = getPlaybookMetadata(selectedPlaybookId);
 
   function toggleEvidence(id: string) {
     idempotencyKeyRef.current = generateIdempotencyKey("analysis");
@@ -80,6 +96,7 @@ export function CompanyAiPanel({
         idempotencyKey: idempotencyKeyRef.current,
         prepareOutreachDraft: effectivePrepareOutreach,
         publicDataConfirmed,
+        playbookId: selectedPlaybookId,
       });
       onAnalysisCreated(res.data);
       idempotencyKeyRef.current = generateIdempotencyKey("analysis");
@@ -136,6 +153,40 @@ export function CompanyAiPanel({
       {error ? <AlertBanner variant="error" message={error} /> : null}
 
       <form onSubmit={handleRunAnalysis} className="space-y-4">
+        <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+          <label
+            htmlFor="ai-playbook-select"
+            className="block text-sm font-medium text-[var(--text-primary)]"
+          >
+            Playbook de Auditoria e Abordagem (MIT)
+          </label>
+          <select
+            id="ai-playbook-select"
+            value={selectedPlaybookId}
+            onChange={(e) => {
+              idempotencyKeyRef.current = generateIdempotencyKey("analysis");
+              setSelectedPlaybookId(e.target.value as AnalysisPlaybookId);
+            }}
+            disabled={submitting}
+            className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm"
+          >
+            {ANALYSIS_PLAYBOOKS.map((pb) => (
+              <option key={pb.id} value={pb.id}>
+                {pb.name} — {pb.sourceAttribution}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+            {activePlaybook.summary}
+          </p>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            <span className="font-semibold text-[var(--text-primary)]">
+              Evidências recomendadas:
+            </span>{" "}
+            {activePlaybook.recommendedEvidences.join(" • ")}
+          </p>
+        </div>
+
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div>
             <label
@@ -251,8 +302,18 @@ export function CompanyAiPanel({
               className="space-y-4 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-2">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <PriorityBadge priority={analysis.output.priority} />
+                  {analysis.output.playbookId ? (
+                    <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-900">
+                      {getPlaybookMetadata(analysis.output.playbookId).name}
+                    </span>
+                  ) : null}
+                  {analysis.output.prospectingBranch ? (
+                    <span className="rounded-full border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700">
+                      Ramo: {PROSPECTING_BRANCH_LABELS[analysis.output.prospectingBranch]}
+                    </span>
+                  ) : null}
                   <span className="text-xs text-[var(--text-secondary)]">
                     {analysis.provider} / {analysis.model}
                   </span>
@@ -313,7 +374,41 @@ export function CompanyAiPanel({
                 )}
               </div>
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+          <label
+            htmlFor="ai-playbook-select"
+            className="block text-sm font-medium text-[var(--text-primary)]"
+          >
+            Playbook de Auditoria e Abordagem (MIT)
+          </label>
+          <select
+            id="ai-playbook-select"
+            value={selectedPlaybookId}
+            onChange={(e) => {
+              idempotencyKeyRef.current = generateIdempotencyKey("analysis");
+              setSelectedPlaybookId(e.target.value as AnalysisPlaybookId);
+            }}
+            disabled={submitting}
+            className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm"
+          >
+            {ANALYSIS_PLAYBOOKS.map((pb) => (
+              <option key={pb.id} value={pb.id}>
+                {pb.name} — {pb.sourceAttribution}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+            {activePlaybook.summary}
+          </p>
+          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+            <span className="font-semibold text-[var(--text-primary)]">
+              Evidências recomendadas:
+            </span>{" "}
+            {activePlaybook.recommendedEvidences.join(" • ")}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
                   <h4 className="text-xs font-bold uppercase text-[var(--text-secondary)]">
                     Hipóteses
@@ -359,6 +454,57 @@ export function CompanyAiPanel({
                 </div>
               </div>
 
+              {analysis.output.auditChecklist && analysis.output.auditChecklist.length > 0 ? (
+                <div>
+                  <h4 className="text-xs font-bold uppercase text-[var(--text-secondary)]">
+                    Controles auditados nas evidências
+                  </h4>
+                  <ul className="mt-1.5 space-y-2">
+                    {analysis.output.auditChecklist.map((item, idx) => {
+                      const refEvidence = item.evidenceId
+                        ? evidenceMap.get(item.evidenceId)
+                        : undefined;
+                      return (
+                        <li
+                          key={`${idx}-${item.domain}-${item.control}`}
+                          className="rounded border border-[var(--border-subtle)] bg-white p-2.5 text-sm"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-[var(--text-primary)]">
+                              [{AUDIT_CONTROL_DOMAIN_LABELS[item.domain]}] {item.control}
+                            </span>
+                            <span
+                              className={`rounded-full border px-2 py-0.5 text-xs font-medium ${AUDIT_STATUS_STYLES[item.status]}`}
+                            >
+                              {AUDIT_CONTROL_STATUS_LABELS[item.status]}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs text-[var(--text-secondary)]">{item.detail}</p>
+                          {refEvidence ? (
+                            <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                              Referência: {refEvidence.sourceUrl}
+                            </p>
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null}
+
+              {analysis.output.quickWins && analysis.output.quickWins.length > 0 ? (
+                <div>
+                  <h4 className="text-xs font-bold uppercase text-[var(--text-secondary)]">
+                    Ganhos rápidos sugeridos
+                  </h4>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-sm text-[var(--text-primary)]">
+                    {analysis.output.quickWins.map((win, idx) => (
+                      <li key={`${idx}-${win}`}>{win}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
               {analysis.output.qualificationQuestions.length > 0 ? (
                 <div>
                   <h4 className="text-xs font-bold uppercase text-[var(--text-secondary)]">
@@ -367,6 +513,21 @@ export function CompanyAiPanel({
                   <ul className="mt-1 list-decimal space-y-0.5 pl-4 text-sm text-[var(--text-primary)]">
                     {analysis.output.qualificationQuestions.map((q, idx) => (
                       <li key={`${idx}-${q}`}>{q}</li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {!company.doNotContact &&
+              analysis.output.outreachAngles &&
+              analysis.output.outreachAngles.length > 0 ? (
+                <div>
+                  <h4 className="text-xs font-bold uppercase text-[var(--text-secondary)]">
+                    Ângulos de abertura sugeridos
+                  </h4>
+                  <ul className="mt-1 list-disc space-y-0.5 pl-4 text-sm text-[var(--text-primary)]">
+                    {analysis.output.outreachAngles.map((angle, idx) => (
+                      <li key={`${idx}-${angle}`}>{angle}</li>
                     ))}
                   </ul>
                 </div>

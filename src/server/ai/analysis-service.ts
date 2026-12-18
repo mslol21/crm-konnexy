@@ -128,21 +128,36 @@ export async function runCompanyAnalysis(
         excerpt: e.excerpt,
       })),
       prepareOutreachDraft: input.prepareOutreachDraft,
+      playbookId: input.playbookId ?? "full_diagnostic",
     });
   } finally {
     activeInFlightRequests = Math.max(0, activeInFlightRequests - 1);
   }
 
   const validEvidenceSet = new Set(uniqueEvidenceIds);
+  const canPrepareOutreach = !company.doNotContact && input.prepareOutreachDraft;
+  const sanitizedChecklist = result.output.auditChecklist?.map((finding) => ({
+    ...finding,
+    evidenceId:
+      finding.evidenceId && validEvidenceSet.has(finding.evidenceId)
+        ? finding.evidenceId
+        : null,
+  }));
+
   const sanitizedOutput: AnalysisOutput = {
     ...result.output,
+    playbookId: input.playbookId ?? result.output.playbookId ?? "full_diagnostic",
     verifiedFacts: result.output.verifiedFacts
       .filter((fact) => validEvidenceSet.has(fact.evidenceId))
       .map((fact) => ({
         ...fact,
         verificationStatus: "user_reported" as const,
       })),
-    outreachDraft: input.prepareOutreachDraft ? result.output.outreachDraft : null,
+    ...(sanitizedChecklist ? { auditChecklist: sanitizedChecklist } : {}),
+    outreachDraft: canPrepareOutreach ? result.output.outreachDraft : null,
+    ...(canPrepareOutreach
+      ? {}
+      : { outreachAngles: [] }),
   };
 
   return repo.saveAnalysisWithLog({

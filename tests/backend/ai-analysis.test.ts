@@ -300,4 +300,87 @@ describe("AI Analysis Service & Provider Safety", () => {
     releaseFirst();
     await p1;
   });
+
+  it("repassa playbookId, sanitiza evidenceId do auditChecklist e suprime outreachAngles quando prepareOutreachDraft=false", async () => {
+    const repo = new DemoMemoryCrmRepository();
+    const companyId = DEMO_COMPANIES[0].id;
+    const profileId = DEMO_PROFILES[0].id;
+    const ev = await repo.createEvidence(DEMO_WORKSPACE.id, companyId, {
+      kind: "website",
+      sourceUrl: "https://site-playbook.example.com",
+      excerpt: "Landing page sem formulário acima da dobra.",
+    });
+
+    let capturedPlaybookId: string | undefined;
+    const provider: AiAnalysisProvider = {
+      providerName: "mock",
+      modelName: "mock-model",
+      async analyze(request) {
+        capturedPlaybookId = request.playbookId;
+        return {
+          provider: "mock",
+          model: "mock-model",
+          tokensUsed: 90,
+          output: {
+            playbookId: "cro_landing",
+            prospectingBranch: "local_smb",
+            verifiedFacts: [
+              {
+                statement: "Sem formulário acima da dobra.",
+                evidenceId: ev.id,
+                verificationStatus: "user_reported",
+              },
+            ],
+            hypotheses: ["Atrito reduz agendamentos."],
+            unknowns: ["Taxa de conversão atual."],
+            fitReasons: ["Oferta inclui CRO."],
+            needSignals: ["CTA ausente."],
+            priority: "high",
+            priorityReasons: ["Lacuna direta na dobra principal."],
+            qualificationQuestions: ["Quantos contatos chegam pelo site hoje?"],
+            auditChecklist: [
+              {
+                domain: "cro",
+                control: "CTA acima da dobra",
+                status: "gap_observed",
+                detail: "Evidência aponta ausência de formulário inicial.",
+                evidenceId: ev.id,
+              },
+              {
+                domain: "tracking",
+                control: "Disparo de tag",
+                status: "unchecked",
+                detail: "ID inventado pelo LLM deve ser limpo.",
+                evidenceId: "99999999-9999-4999-8999-999999999999",
+              },
+            ],
+            quickWins: ["Inserir botão de agendamento no topo."],
+            outreachAngles: ["Ângulo que deve ser suprimido quando prepareOutreachDraft=false."],
+            outreachDraft: "Rascunho que também deve ser suprimido.",
+          },
+        };
+      },
+    };
+
+    const result = await runCompanyAnalysis(
+      repo,
+      DEMO_WORKSPACE.id,
+      companyId,
+      {
+        prospectingProfileId: profileId,
+        evidenceIds: [ev.id],
+        idempotencyKey: "ai-playbook-0001",
+        prepareOutreachDraft: false,
+        playbookId: "cro_landing",
+      },
+      { providerOverride: provider, configOverride: TEST_AI_CONFIG }
+    );
+
+    expect(capturedPlaybookId).toBe("cro_landing");
+    expect(result.output.playbookId).toBe("cro_landing");
+    expect(result.output.auditChecklist?.[0].evidenceId).toBe(ev.id);
+    expect(result.output.auditChecklist?.[1].evidenceId).toBeNull();
+    expect(result.output.outreachDraft).toBeNull();
+    expect(result.output.outreachAngles).toEqual([]);
+  });
 });

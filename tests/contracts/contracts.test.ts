@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  ANALYSIS_PLAYBOOKS,
+  AnalysisOutputSchema,
+  AnalysisPlaybookIdSchema,
+  AuditControlFindingSchema,
   CreateAnalysisInputSchema,
   CreateCompanySchema,
   DEMO_COMPANIES,
@@ -125,5 +129,42 @@ describe("Contratos Konnexy CRM", () => {
         idempotencyKey: "12345678",
       }).success
     ).toBe(false);
+  });
+
+  it("valida playbooks MIT, retrocompatibilidade de AnalysisOutputSchema e checklist auditável", () => {
+    expect(ANALYSIS_PLAYBOOKS.length).toBe(5);
+    expect(AnalysisPlaybookIdSchema.safeParse("paid_ads_tracking").success).toBe(true);
+    expect(AnalysisPlaybookIdSchema.safeParse("desconhecido").success).toBe(false);
+
+    const parsedInput = CreateAnalysisInputSchema.parse({
+      prospectingProfileId: DEMO_PROFILES[0].id,
+      evidenceIds: [DEMO_PROFILES[0].id],
+      idempotencyKey: "12345678",
+      playbookId: "cro_landing",
+    });
+    expect(parsedInput.playbookId).toBe("cro_landing");
+
+    const legacyOutput = {
+      verifiedFacts: [],
+      hypotheses: [],
+      unknowns: [],
+      fitReasons: [],
+      needSignals: [],
+      priority: "medium",
+      priorityReasons: ["Sinal inicial."],
+      qualificationQuestions: [],
+      outreachDraft: null,
+    };
+    expect(AnalysisOutputSchema.safeParse(legacyOutput).success).toBe(true);
+
+    expect(
+      AuditControlFindingSchema.safeParse({
+        domain: "tracking",
+        control: "Conversão confirmada no destino",
+        status: "unchecked",
+        detail: "Sem evidência de página de confirmação.",
+        evidenceId: null,
+      }).success
+    ).toBe(true);
   });
 });

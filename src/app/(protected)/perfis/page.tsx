@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Plus, Pencil } from "lucide-react";
 import {
+  ANALYSIS_PLAYBOOKS,
   CreateProspectingProfileSchema,
   formatDateTimePtBr,
+  type AnalysisPlaybookId,
   type ProspectingProfile,
 } from "@/contracts";
 import { ApiClientError, apiClient } from "@/lib/api-client";
@@ -33,6 +35,7 @@ export default function PerfisPage() {
   const [regionsText, setRegionsText] = useState("");
   const [needSignalsText, setNeedSignalsText] = useState("");
   const [exclusionCriteriaText, setExclusionCriteriaText] = useState("");
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -80,6 +83,7 @@ export default function PerfisPage() {
 
   function openCreateModal() {
     setEditingProfile(null);
+    setSelectedTemplateId("");
     setName("");
     setOffer("");
     setSegmentsText("");
@@ -88,6 +92,19 @@ export default function PerfisPage() {
     setExclusionCriteriaText("");
     setFormError(null);
     setModalOpen(true);
+  }
+
+  function applyPlaybookTemplate(templateId: string) {
+    setSelectedTemplateId(templateId);
+    if (!templateId) return;
+    const found = ANALYSIS_PLAYBOOKS.find((pb) => pb.id === (templateId as AnalysisPlaybookId));
+    if (!found) return;
+    setName(found.profileTemplate.name);
+    setOffer(found.profileTemplate.offer);
+    setSegmentsText(found.profileTemplate.segments.join(", "));
+    setRegionsText(found.profileTemplate.regions.join(", "));
+    setNeedSignalsText(found.profileTemplate.needSignals.join("\n"));
+    setExclusionCriteriaText(found.profileTemplate.exclusionCriteria.join("\n"));
   }
 
   function openEditModal(profile: ProspectingProfile) {
@@ -278,6 +295,30 @@ export default function PerfisPage() {
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {formError ? <AlertBanner variant="error" message={formError} /> : null}
+
+          {!editingProfile ? (
+            <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+              <label
+                htmlFor="profile-playbook-template"
+                className="block text-xs font-semibold uppercase text-[var(--text-secondary)]"
+              >
+                Pré-preencher com modelo de playbook (MIT)
+              </label>
+              <select
+                id="profile-playbook-template"
+                value={selectedTemplateId}
+                onChange={(e) => applyPlaybookTemplate(e.target.value)}
+                className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm"
+              >
+                <option value="">Começar em branco</option>
+                {ANALYSIS_PLAYBOOKS.map((pb) => (
+                  <option key={pb.id} value={pb.id}>
+                    {pb.name} ({pb.sourceAttribution})
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
 
           <div>
             <label

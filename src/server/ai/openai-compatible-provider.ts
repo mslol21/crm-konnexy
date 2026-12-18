@@ -2,6 +2,7 @@ import { AnalysisOutputSchema, type AnalysisOutput } from "@/contracts";
 import { headers } from "next/headers";
 import { AppError } from "@/server/http/errors";
 import type { AiConfig } from "./config";
+import { getPlaybookPromptInstructions } from "./playbooks";
 import type { AiAnalysisProvider, AiAnalysisRequest, AiAnalysisResult } from "./provider";
 
 function stripJsonFences(raw: string): string {
@@ -33,15 +34,21 @@ function buildSystemPrompt(): string {
     "   priority ('low' | 'medium' | 'high'),",
     "   priorityReasons (array de strings, mínimo 1),",
     "   qualificationQuestions (array de strings),",
-    "   outreachDraft (string ou null).",
+    "   outreachDraft (string ou null),",
+    "   prospectingBranch ('local_smb' | 'b2b_services' | 'saas_digital' | 'demand_signal'),",
+    "   auditChecklist (array de { domain: 'cro'|'seo_local'|'paid_ads'|'tracking'|'outreach', control, status: 'passed'|'gap_observed'|'unchecked', detail, evidenceId }),",
+    "   quickWins (array de strings),",
+    "   outreachAngles (array de strings).",
   ].join("\n");
 }
 
 function buildUserPrompt(request: AiAnalysisRequest): string {
+  const playbookId = request.playbookId ?? "full_diagnostic";
   const payload = {
     company: request.company,
     profile: request.profile,
     prepareOutreachDraft: request.prepareOutreachDraft,
+    playbookId,
   };
 
   const evidencesBlock = request.evidences
@@ -52,6 +59,8 @@ function buildUserPrompt(request: AiAnalysisRequest): string {
     .join("\n\n");
 
   return [
+    getPlaybookPromptInstructions(playbookId),
+    "",
     "Dados estruturados da empresa e perfil de prospecção:",
     JSON.stringify(payload, null, 2),
     "",
@@ -59,8 +68,8 @@ function buildUserPrompt(request: AiAnalysisRequest): string {
     evidencesBlock,
     "",
     request.prepareOutreachDraft
-      ? "Gere também outreachDraft em português do Brasil, curto e respeitoso."
-      : "Defina outreachDraft como null.",
+      ? "Gere também outreachDraft e outreachAngles em português do Brasil, curtos e respeitosos."
+      : "Defina outreachDraft como null e outreachAngles como [].",
   ].join("\n");
 }
 

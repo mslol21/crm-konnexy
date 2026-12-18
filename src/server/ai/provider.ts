@@ -1,4 +1,4 @@
-import type { AnalysisOutput, EvidenceKind } from "@/contracts";
+import type { AnalysisOutput, AnalysisPlaybookId, EvidenceKind } from "@/contracts";
 
 export interface AiAnalysisRequest {
   company: {
@@ -25,6 +25,7 @@ export interface AiAnalysisRequest {
     excerpt: string;
   }>;
   prepareOutreachDraft: boolean;
+  playbookId?: AnalysisPlaybookId;
 }
 
 export interface AiAnalysisResult {
