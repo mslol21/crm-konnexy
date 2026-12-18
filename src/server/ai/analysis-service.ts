@@ -29,14 +29,14 @@ export async function runCompanyAnalysis(
 ): Promise<Analysis> {
   const company = await repo.getCompanyById(workspaceId, companyId);
   if (!company) {
-    throw new AppError(404, "NOT_FOUND", "Empresa não encontrada neste workspace.");
+    throw new AppError(404, "NOT_FOUND", "Empresa n�o encontrada neste workspace.");
   }
 
   if (company.doNotContact && input.prepareOutreachDraft) {
     throw new AppError(
       422,
       "DO_NOT_CONTACT",
-      "Empresa marcada como Não contatar. Preparação de abordagem bloqueada."
+      "Empresa marcada como N�o contatar. Prepara��o de abordagem bloqueada."
     );
   }
 
@@ -53,7 +53,7 @@ export async function runCompanyAnalysis(
     throw new AppError(
       404,
       "NOT_FOUND",
-      "Perfil de prospecção não encontrado neste workspace."
+      "Perfil de prospec��o n�o encontrado neste workspace."
     );
   }
 
@@ -63,7 +63,7 @@ export async function runCompanyAnalysis(
     throw new AppError(
       404,
       "NOT_FOUND",
-      "Uma ou mais evidências informadas não pertencem a esta empresa."
+      "Uma ou mais evid�ncias informadas n�o pertencem a esta empresa."
     );
   }
 
@@ -72,8 +72,13 @@ export async function runCompanyAnalysis(
     throw new AppError(
       503,
       "NOT_CONFIGURED",
-      "Análise por IA não configurada. Defina AI_API_KEY e AI_MODEL no servidor."
+      "An�lise por IA n�o configurada. Defina AI_API_KEY e AI_MODEL no servidor."
     );
+  }
+
+  if (config.freeOnly && (input.publicDataConfirmed !== true ||
+      evidences.some((e) => !["website", "instagram", "google_listing", "public_document"].includes(e.kind)))) {
+    throw new AppError(422, "VALIDATION_ERROR", "No modo gratuito, confirme o uso apenas de informa��es p�blicas e selecione fontes p�blicas. Mensagens de clientes e anota��es privadas n�o podem ser enviadas.");
   }
 
   const usage = await repo.getDailyAiUsage(workspaceId, getStartOfUtcDay());
@@ -81,7 +86,7 @@ export async function runCompanyAnalysis(
     throw new AppError(
       429,
       "QUOTA_EXCEEDED",
-      "Cota diária de chamadas ou tokens de IA excedida para este workspace."
+      "Cota di�ria de chamadas ou tokens de IA excedida para este workspace."
     );
   }
 
@@ -89,7 +94,7 @@ export async function runCompanyAnalysis(
     throw new AppError(
       429,
       "RATE_LIMITED",
-      "Limite de análises simultâneas atingido. Aguarde a conclusão da análise atual."
+      "Limite de an�lises simult�neas atingido. Aguarde a conclus�o da an�lise atual."
     );
   }
 
@@ -105,7 +110,7 @@ export async function runCompanyAnalysis(
         city: company.city,
         district: company.district,
         website: company.website,
-        notes: company.notes,
+        notes: config.freeOnly ? "" : company.notes,
       },
       profile: {
         name: profile.name,

@@ -15,9 +15,54 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [method, setMethod] = useState<"code" | "password">("code");
+  const [otp, setOtp] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [demoSubmitting, setDemoSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  async function confirmAuthorizedSession() {
+    const result = await apiClient.getSession();
+    if (!result.data.authenticated) {
+      throw new Error("N�o foi poss�vel liberar o acesso ao CRM. Verifique a permiss�o do propriet�rio e a conex�o com o banco.");
+    }
+    router.replace("/");
+    router.refresh();
+  }
+
+  async function postAuth(path: string, body: Record<string, string>) {
+    const response = await fetch(`/api/auth/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Requested-With": "KonnexyCRM" },
+      credentials: "same-origin",
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      throw new Error(response.status === 429
+        ? "Muitas tentativas. Aguarde alguns instantes antes de tentar novamente."
+        : "N�o foi poss�vel autenticar. Confira o e-mail e o c�digo, ou solicite um novo c�digo.");
+    }
+  }
+
+  async function handleCodeLogin(event: FormEvent) {
+    event.preventDefault();
+    setFormError(null);
+    setSubmitting(true);
+    try {
+      if (!codeSent) {
+        await postAuth("email-otp/send-verification-otp", { email: email.trim(), type: "sign-in" });
+        setCodeSent(true);
+      } else {
+        await postAuth("sign-in/email-otp", { email: email.trim(), otp: otp.trim() });
+        await confirmAuthorizedSession();
+      }
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Falha de comunica��o. Tente novamente.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -34,7 +79,7 @@ export default function LoginPage() {
         if (err instanceof ApiClientError) {
           setSessionError(err.message);
         } else {
-          setSessionError("Não foi possível verificar o estado da sessão.");
+          setSessionError("N�o foi poss�vel verificar o estado da sess�o.");
         }
       } finally {
         if (active) setLoadingSession(false);
@@ -71,7 +116,7 @@ export default function LoginPage() {
       });
 
       if (!response.ok) {
-        let message = "Credenciais inválidas ou acesso não autorizado.";
+        let message = "Credenciais inv�lidas ou acesso n�o autorizado.";
         try {
           const parsed = (await response.json()) as {
             error?: { message?: string };
@@ -83,16 +128,15 @@ export default function LoginPage() {
             message = parsed.message;
           }
         } catch {
-          // Mantém mensagem padrão
+          // Mant�m mensagem padr�o
         }
         setFormError(message);
         return;
       }
 
-      router.push("/");
-      router.refresh();
-    } catch {
-      setFormError("Erro de comunicação ao tentar autenticar.");
+      await confirmAuthorizedSession();
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Erro de comunica��o ao tentar autenticar.");
     } finally {
       setSubmitting(false);
     }
@@ -109,7 +153,7 @@ export default function LoginPage() {
       if (err instanceof ApiClientError) {
         setFormError(err.message);
       } else {
-        setFormError("Não foi possível iniciar o modo demonstração.");
+        setFormError("N�o foi poss�vel iniciar o modo demonstra��o.");
       }
     } finally {
       setDemoSubmitting(false);
@@ -125,29 +169,40 @@ export default function LoginPage() {
           </p>
           <h1 className="mt-1 text-xl font-bold text-[var(--text-primary)]">Acesso Interno</h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Uso exclusivo do proprietário autorizado. Cadastro público desabilitado.
+            Uso exclusivo do propriet�rio autorizado. Cadastro p�blico desabilitado.
           </p>
         </div>
 
         {loadingSession ? (
-          <LoadingState message="Verificando sessão..." />
+          <LoadingState message="Verificando sess�o..." />
         ) : (
           <div className="space-y-4">
             {sessionError ? (
-              <AlertBanner variant="error" title="Erro de conexão" message={sessionError} />
+              <AlertBanner variant="error" title="Erro de conex�o" message={sessionError} />
             ) : null}
 
             {session && !session.authConfigured ? (
               <AlertBanner
                 variant="warning"
-                title="Autenticação não configurada"
-                message="As variáveis de autenticação (Neon Auth) não estão configuradas neste ambiente."
+                title="Autentica��o n�o configurada"
+                message="As vari�veis de autentica��o (Neon Auth) n�o est�o configuradas neste ambiente."
               />
             ) : null}
 
             {formError ? <AlertBanner variant="error" message={formError} /> : null}
 
-            <form onSubmit={handleEmailLogin} className="space-y-4">
+            <div className="flex gap-2" aria-label="Forma de acesso">
+              {([ ["code", "C�digo por e-mail"], ["password", "Senha"] ] as const).map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={method === value}
+                  disabled={submitting}
+                  onClick={() => { setMethod(value); setFormError(null); setOtp(""); setPassword(""); setCodeSent(false); }}
+                  className="rounded-md border border-[var(--border-subtle)] px-3 py-2 text-sm aria-pressed:bg-[var(--bg-muted)]">
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={method === "code" ? handleCodeLogin : handleEmailLogin} className="space-y-4">
               <div>
                 <label
                   htmlFor="login-email"
@@ -162,13 +217,13 @@ export default function LoginPage() {
                   required
                   disabled={submitting || !session?.authConfigured}
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => { setEmail(e.target.value); setCodeSent(false); setOtp(""); }}
                   placeholder="seu-email@empresa.com.br"
                   className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm text-[var(--text-primary)] disabled:bg-[var(--bg-muted)] disabled:opacity-60"
                 />
               </div>
 
-              <div>
+              {method === "password" ? <div>
                 <label
                   htmlFor="login-password"
                   className="block text-sm font-medium text-[var(--text-primary)]"
@@ -185,21 +240,36 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm text-[var(--text-primary)] disabled:bg-[var(--bg-muted)] disabled:opacity-60"
                 />
-              </div>
+              </div> : codeSent ? <div>
+                <p role="status" className="mb-3 text-sm text-[var(--text-secondary)]">
+                  C�digo solicitado. Verifique a caixa de entrada e o spam do seu e-mail autorizado.
+                </p>
+                <label htmlFor="login-code" className="block text-sm font-medium">C�digo de acesso</label>
+                <input id="login-code" type="text" inputMode="numeric" autoComplete="one-time-code"
+                  required minLength={6} maxLength={6} pattern="[0-9]{6}" value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  disabled={submitting}
+                  className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm" />
+                <button type="button" disabled={submitting}
+                  onClick={() => { setCodeSent(false); setOtp(""); setFormError(null); }}
+                  className="mt-2 text-sm underline">Solicitar outro c�digo</button>
+              </div> : <p className="text-sm text-[var(--text-secondary)]">
+                Receba um c�digo para entrar sem precisar criar uma senha.
+              </p>}
 
               <button
                 type="submit"
                 disabled={submitting || !session?.authConfigured}
                 className="w-full rounded-md bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {submitting ? "Entrando..." : "Entrar"}
+                {submitting ? "Aguarde..." : method === "code" && !codeSent ? "Enviar c�digo de acesso" : "Entrar"}
               </button>
             </form>
 
             {session?.demoMode ? (
               <div className="border-t border-[var(--border-subtle)] pt-4">
                 <p className="mb-2 text-xs font-medium text-amber-900">
-                  Ambiente local com modo demonstração habilitado:
+                  Ambiente local com modo demonstra��o habilitado:
                 </p>
                 <button
                   type="button"
@@ -208,8 +278,8 @@ export default function LoginPage() {
                   className="w-full rounded-md border border-amber-400 bg-amber-100 px-4 py-2 text-sm font-semibold text-amber-950 hover:bg-amber-200 disabled:opacity-50"
                 >
                   {demoSubmitting
-                    ? "Iniciando demonstração..."
-                    : "Entrar em Modo Demonstração Local (Dados Fictícios)"}
+                    ? "Iniciando demonstra��o..."
+                    : "Entrar em Modo Demonstra��o Local (Dados Fict�cios)"}
                 </button>
               </div>
             ) : null}

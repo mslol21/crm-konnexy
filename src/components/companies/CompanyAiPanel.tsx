@@ -23,7 +23,7 @@ interface CompanyAiPanelProps {
 }
 
 const VERIFICATION_LABELS = {
-  user_reported: "Informado pelo usuário",
+  user_reported: "Informado pelo usu�rio",
   externally_verified: "Verificado externamente",
 } as const;
 
@@ -41,6 +41,7 @@ export function CompanyAiPanel({
   const [prepareOutreachDraft, setPrepareOutreachDraft] = useState<boolean>(!company.doNotContact);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [publicDataConfirmed, setPublicDataConfirmed] = useState(false);
   const idempotencyKeyRef = useRef<string>(generateIdempotencyKey("analysis"));
 
   const effectiveProfileId = selectedProfileId || profiles[0]?.id || "";
@@ -59,11 +60,15 @@ export function CompanyAiPanel({
     setError(null);
 
     if (!effectiveProfileId) {
-      setError("Selecione um perfil de prospecção antes de analisar.");
+      setError("Selecione um perfil de prospec��o antes de analisar.");
       return;
     }
     if (selectedEvidenceIds.length === 0) {
-      setError("Selecione pelo menos uma evidência para embasar a análise.");
+      setError("Selecione pelo menos uma evid�ncia para embasar a an�lise.");
+      return;
+    }
+    if (!publicDataConfirmed) {
+      setError("Confirme que as informa��es selecionadas s�o p�blicas antes de enviar ao provedor de IA.");
       return;
     }
 
@@ -74,6 +79,7 @@ export function CompanyAiPanel({
         evidenceIds: selectedEvidenceIds,
         idempotencyKey: idempotencyKeyRef.current,
         prepareOutreachDraft: effectivePrepareOutreach,
+        publicDataConfirmed,
       });
       onAnalysisCreated(res.data);
       idempotencyKeyRef.current = generateIdempotencyKey("analysis");
@@ -81,7 +87,7 @@ export function CompanyAiPanel({
       if (err instanceof ApiClientError) {
         if (err.status === 503 || err.code === "NOT_CONFIGURED") {
           setError(
-            `Recurso de IA não configurado ou indisponível: ${err.message}`
+            `Recurso de IA n�o configurado ou indispon�vel: ${err.message}`
           );
         } else if (
           err.status === 429 ||
@@ -93,7 +99,7 @@ export function CompanyAiPanel({
           setError(err.message);
         }
       } else {
-        setError("Não foi possível executar a análise por IA.");
+        setError("N�o foi poss�vel executar a an�lise por IA.");
       }
     } finally {
       setSubmitting(false);
@@ -104,17 +110,17 @@ export function CompanyAiPanel({
 
   return (
     <section
-      aria-label="Análise por IA sob demanda"
+      aria-label="An�lise por IA sob demanda"
       className="space-y-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
         <div>
           <h2 className="flex items-center gap-2 text-base font-bold text-[var(--text-primary)]">
             <Sparkles className="h-4 w-4 text-[var(--accent-primary)]" aria-hidden="true" />
-            <span>Análise por IA sob demanda</span>
+            <span>An�lise por IA sob demanda</span>
           </h2>
           <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
-            Baseada exclusivamente no perfil selecionado e nas evidências informadas abaixo. Não realiza busca web implícita.
+            Baseada exclusivamente no perfil selecionado e nas evid�ncias informadas abaixo. N�o realiza busca web impl�cita.
           </p>
         </div>
       </div>
@@ -122,8 +128,8 @@ export function CompanyAiPanel({
       {company.doNotContact ? (
         <AlertBanner
           variant="warning"
-          title="Preparação de abordagem bloqueada (Não contatar)"
-          message="Esta empresa está marcada como Não contatar. A geração de rascunho de abordagem está bloqueada; você ainda pode executar apenas a análise técnica sem rascunho."
+          title="Prepara��o de abordagem bloqueada (N�o contatar)"
+          message="Esta empresa est� marcada como N�o contatar. A gera��o de rascunho de abordagem est� bloqueada; voc� ainda pode executar apenas a an�lise t�cnica sem rascunho."
         />
       ) : null}
 
@@ -136,7 +142,7 @@ export function CompanyAiPanel({
               htmlFor="ai-profile-select"
               className="block text-sm font-medium text-[var(--text-primary)]"
             >
-              Perfil de prospecção
+              Perfil de prospec��o
             </label>
             <select
               id="ai-profile-select"
@@ -184,11 +190,11 @@ export function CompanyAiPanel({
 
         <div>
           <p className="text-sm font-medium text-[var(--text-primary)]">
-            Evidências selecionadas ({selectedEvidenceIds.length} de {evidences.length})
+            Evid�ncias selecionadas ({selectedEvidenceIds.length} de {evidences.length})
           </p>
           {evidences.length === 0 ? (
             <p className="mt-1 text-xs text-[var(--text-secondary)]">
-              Registre ao menos uma evidência na seção acima para habilitar a análise por IA.
+              Registre ao menos uma evid�ncia na se��o acima para habilitar a an�lise por IA.
             </p>
           ) : (
             <div className="mt-2 max-h-48 space-y-2 overflow-y-auto rounded-md border border-[var(--border-subtle)] bg-[var(--bg-muted)] p-3">
@@ -214,21 +220,29 @@ export function CompanyAiPanel({
           )}
         </div>
 
+        <label className="flex items-start gap-2 text-sm text-[var(--text-secondary)]">
+          <input type="checkbox" checked={publicDataConfirmed} disabled={submitting}
+            onChange={(event) => setPublicDataConfirmed(event.target.checked)} className="mt-1" />
+          <span>Confirmo que os dados da empresa, perfil e evid�ncias selecionadas s�o p�blicos.
+            O provedor gratuito pode usar os textos para melhorar seus modelos.
+            N�o envie mensagens de clientes ou informa��es confidenciais.</span>
+        </label>
+
         <button
           type="submit"
           disabled={submitting || profiles.length === 0 || evidences.length === 0}
           className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Sparkles className="h-4 w-4" aria-hidden="true" />
-          <span>{submitting ? "Analisando..." : "Executar análise por IA"}</span>
+          <span>{submitting ? "Analisando..." : "Executar an�lise por IA"}</span>
         </button>
       </form>
 
-      {/* Lista de análises geradas */}
+      {/* Lista de an�lises geradas */}
       {analyses.length > 0 ? (
         <div className="space-y-4 border-t border-[var(--border-subtle)] pt-4">
           <h3 className="text-sm font-bold text-[var(--text-primary)]">
-            Análises registradas ({analyses.length})
+            An�lises registradas ({analyses.length})
           </h3>
 
           {analyses.map((analysis) => (
@@ -261,7 +275,7 @@ export function CompanyAiPanel({
 
               <div>
                 <h4 className="text-xs font-bold uppercase text-[var(--text-secondary)]">
-                  Fatos referenciados nas evidências
+                  Fatos referenciados nas evid�ncias
                 </h4>
                 {analysis.output.verifiedFacts.length === 0 ? (
                   <p className="mt-1 text-xs text-[var(--text-secondary)]">Nenhum fato listado.</p>
@@ -289,8 +303,8 @@ export function CompanyAiPanel({
                             </span>
                           </div>
                           <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                            Referência:{" "}
-                            {refEvidence ? refEvidence.sourceUrl : `Evidência ${fact.evidenceId}`}
+                            Refer�ncia:{" "}
+                            {refEvidence ? refEvidence.sourceUrl : `Evid�ncia ${fact.evidenceId}`}
                           </p>
                         </li>
                       );
@@ -302,7 +316,7 @@ export function CompanyAiPanel({
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
                   <h4 className="text-xs font-bold uppercase text-[var(--text-secondary)]">
-                    Hipóteses
+                    Hip�teses
                   </h4>
                   <ul className="mt-1 list-disc space-y-0.5 pl-4 text-sm text-[var(--text-primary)]">
                     {analysis.output.hypotheses.map((item, idx) => (
@@ -324,7 +338,7 @@ export function CompanyAiPanel({
 
                 <div>
                   <h4 className="text-xs font-bold uppercase text-[var(--text-secondary)]">
-                    Adequação ao serviço
+                    Adequa��o ao servi�o
                   </h4>
                   <ul className="mt-1 list-disc space-y-0.5 pl-4 text-sm text-[var(--text-primary)]">
                     {analysis.output.fitReasons.map((item, idx) => (
@@ -348,7 +362,7 @@ export function CompanyAiPanel({
               {analysis.output.qualificationQuestions.length > 0 ? (
                 <div>
                   <h4 className="text-xs font-bold uppercase text-[var(--text-secondary)]">
-                    Perguntas de qualificação sugeridas
+                    Perguntas de qualifica��o sugeridas
                   </h4>
                   <ul className="mt-1 list-decimal space-y-0.5 pl-4 text-sm text-[var(--text-primary)]">
                     {analysis.output.qualificationQuestions.map((q, idx) => (

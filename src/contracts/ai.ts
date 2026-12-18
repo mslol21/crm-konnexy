@@ -31,8 +31,9 @@ export type AnalysisOutput = z.infer<typeof AnalysisOutputSchema>;
 
 export const CreateAnalysisInputSchema = z.object({
   prospectingProfileId: UuidSchema,
-  evidenceIds: z.array(UuidSchema).min(1, "Selecione pelo menos uma evidência").max(20),
+  evidenceIds: z.array(UuidSchema).min(1, "Selecione pelo menos uma evid�ncia").max(20),
   idempotencyKey: z.string().min(8).max(128),
   prepareOutreachDraft: z.boolean().default(true),
+  publicDataConfirmed: z.boolean().optional(),
 });
 export type CreateAnalysisInput = z.infer<typeof CreateAnalysisInputSchema>;
