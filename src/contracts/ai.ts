@@ -34,5 +34,6 @@ export const CreateAnalysisInputSchema = z.object({
   evidenceIds: z.array(UuidSchema).min(1, "Selecione pelo menos uma evidência").max(20),
   idempotencyKey: z.string().min(8).max(128),
   prepareOutreachDraft: z.boolean().default(true),
+  publicDataConfirmed: z.boolean().optional(),
 });
 export type CreateAnalysisInput = z.infer<typeof CreateAnalysisInputSchema>;

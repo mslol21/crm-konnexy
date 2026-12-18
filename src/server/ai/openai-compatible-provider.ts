@@ -73,6 +73,30 @@ export class OpenAiCompatibleProvider implements AiAnalysisProvider {
   }
 
   async analyze(request: AiAnalysisRequest): Promise<AiAnalysisResult> {
+    if (this.config.freeOnly) {
+      // Fail closed: never fall back to a paid model if a free offer changes.
+      if (this.config.provider !== "vercel-gateway" ||
+          this.config.baseUrl !== "https://ai-gateway.vercel.sh/v1") {
+        throw new AppError(503, "NOT_CONFIGURED", "Modo gratuito requer o gateway autorizado.");
+      }
+      let isFree = false;
+      try {
+        const catalog = await fetch("https://ai-gateway.vercel.sh/v1/models", {
+          cache: "no-store", signal: AbortSignal.timeout(10000),
+        });
+        if (catalog.ok) {
+          const data = await catalog.json() as { data?: Array<{ id: string; pricing?: Record<string, unknown> }> };
+          const pricing = data.data?.find((model) => model.id === this.config.model)?.pricing;
+          isFree = !!pricing && pricing.input !== undefined && pricing.output !== undefined &&
+            Number(pricing.input) === 0 && Number(pricing.output) === 0 &&
+            !pricing.varies_by_provider && Object.entries(pricing).every(([key, value]) =>
+              key === "varies_by_provider" ? !value : Number(value) === 0);
+        }
+      } catch { /* Catalog unavailability must never permit a paid request. */ }
+      if (!isFree) {
+        throw new AppError(503, "UPSTREAM_UNAVAILABLE", "Não foi possível confirmar preço zero para este modelo. Análise bloqueada para evitar cobrança.");
+      }
+    }
     let response: Response;
     try {
       response = await fetch(`${this.config.baseUrl}/chat/completions`, {
@@ -86,6 +110,11 @@ export class OpenAiCompatibleProvider implements AiAnalysisProvider {
           model: this.config.model,
           temperature: 0.2,
           response_format: { type: "json_object" },
+          max_tokens: this.config.maxOutputTokens ?? 1500,
+          ...(this.config.provider === "vercel-gateway" ? {
+            providerOptions: { gateway: { only: ["nvidia"], models: [] } },
+            reasoning: { effort: "none" },
+          } : {}),
           messages: [
             { role: "system", content: buildSystemPrompt() },
             { role: "user", content: buildUserPrompt(request) },

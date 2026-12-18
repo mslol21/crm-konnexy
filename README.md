@@ -1,5 +1,13 @@
 # Konnexy CRM
 
+## Configuração de infraestrutura — 18/12/2026
+
+Banco Neon e Neon Auth provisionados para este CRM, com branch isolada de validação e variáveis de produção configuradas na Vercel. Login por código de e-mail incluído para o proprietário previamente cadastrado, sem senha provisória. O primeiro código deve ser solicitado e informado pelo próprio usuário.
+
+O pipeline de deploy agora testa migrations na branch isolada e executa lint, tipos e testes antes de aplicar migrations em produção. A IA tem integração com Gateway via OIDC e modo somente gratuito, que bloqueia preço não zero, indisponibilidade do catálogo e envio de evidências privadas. Disponibilidade do Gateway depende também da habilitação da conta; nenhum crédito é comprado automaticamente.
+
+Detalhes operacionais em [docs/PRODUCTION_SETUP.md](docs/PRODUCTION_SETUP.md). As pendências de credenciais nos relatórios originais abaixo descrevem o estado anterior a esta configuração e não comprovam o estado atual do deploy.
+
 CRM operacional interno da Konnexy para organizar prospecção, acompanhar contatos e medir propostas e vendas. Construído em Next.js App Router, TypeScript, Tailwind CSS, Prisma e PostgreSQL (Neon), seguindo a especificação em `Konnexy_CRM_Antigravity.md`.
 
 ## Escopo da Entrega Inicial

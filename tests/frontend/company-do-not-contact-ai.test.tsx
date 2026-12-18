@@ -94,6 +94,7 @@ describe("CompanyDetailView - Bloqueio doNotContact e Painel de IA", () => {
     expect(outreachCheckbox).not.toBeChecked();
 
     const user = userEvent.setup();
+    await user.click(screen.getByRole("checkbox", { name: /Confirmo que os dados/i }));
     await user.click(screen.getByRole("button", { name: /Executar análise por IA/i }));
 
     await waitFor(() => {

@@ -41,6 +41,7 @@ export function CompanyAiPanel({
   const [prepareOutreachDraft, setPrepareOutreachDraft] = useState<boolean>(!company.doNotContact);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [publicDataConfirmed, setPublicDataConfirmed] = useState(false);
   const idempotencyKeyRef = useRef<string>(generateIdempotencyKey("analysis"));
 
   const effectiveProfileId = selectedProfileId || profiles[0]?.id || "";
@@ -66,6 +67,10 @@ export function CompanyAiPanel({
       setError("Selecione pelo menos uma evidência para embasar a análise.");
       return;
     }
+    if (!publicDataConfirmed) {
+      setError("Confirme que as informações selecionadas são públicas antes de enviar ao provedor de IA.");
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -74,6 +79,7 @@ export function CompanyAiPanel({
         evidenceIds: selectedEvidenceIds,
         idempotencyKey: idempotencyKeyRef.current,
         prepareOutreachDraft: effectivePrepareOutreach,
+        publicDataConfirmed,
       });
       onAnalysisCreated(res.data);
       idempotencyKeyRef.current = generateIdempotencyKey("analysis");
@@ -213,6 +219,14 @@ export function CompanyAiPanel({
             </div>
           )}
         </div>
+
+        <label className="flex items-start gap-2 text-sm text-[var(--text-secondary)]">
+          <input type="checkbox" checked={publicDataConfirmed} disabled={submitting}
+            onChange={(event) => setPublicDataConfirmed(event.target.checked)} className="mt-1" />
+          <span>Confirmo que os dados da empresa, perfil e evidências selecionadas são públicos.
+            O provedor gratuito pode usar os textos para melhorar seus modelos.
+            Não envie mensagens de clientes ou informações confidenciais.</span>
+        </label>
 
         <button
           type="submit"

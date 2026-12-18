@@ -15,9 +15,54 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [method, setMethod] = useState<"code" | "password">("code");
+  const [otp, setOtp] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [demoSubmitting, setDemoSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  async function confirmAuthorizedSession() {
+    const result = await apiClient.getSession();
+    if (!result.data.authenticated) {
+      throw new Error("Não foi possível liberar o acesso ao CRM. Verifique a permissão do proprietário e a conexão com o banco.");
+    }
+    router.replace("/");
+    router.refresh();
+  }
+
+  async function postAuth(path: string, body: Record<string, string>) {
+    const response = await fetch(`/api/auth/${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Requested-With": "KonnexyCRM" },
+      credentials: "same-origin",
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      throw new Error(response.status === 429
+        ? "Muitas tentativas. Aguarde alguns instantes antes de tentar novamente."
+        : "Não foi possível autenticar. Confira o e-mail e o código, ou solicite um novo código.");
+    }
+  }
+
+  async function handleCodeLogin(event: FormEvent) {
+    event.preventDefault();
+    setFormError(null);
+    setSubmitting(true);
+    try {
+      if (!codeSent) {
+        await postAuth("email-otp/send-verification-otp", { email: email.trim(), type: "sign-in" });
+        setCodeSent(true);
+      } else {
+        await postAuth("sign-in/email-otp", { email: email.trim(), otp: otp.trim() });
+        await confirmAuthorizedSession();
+      }
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Falha de comunicação. Tente novamente.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -89,10 +134,9 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/");
-      router.refresh();
-    } catch {
-      setFormError("Erro de comunicação ao tentar autenticar.");
+      await confirmAuthorizedSession();
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : "Erro de comunicação ao tentar autenticar.");
     } finally {
       setSubmitting(false);
     }
@@ -147,7 +191,18 @@ export default function LoginPage() {
 
             {formError ? <AlertBanner variant="error" message={formError} /> : null}
 
-            <form onSubmit={handleEmailLogin} className="space-y-4">
+            <div className="flex gap-2" aria-label="Forma de acesso">
+              {([ ["code", "Código por e-mail"], ["password", "Senha"] ] as const).map(([value, label]) => (
+                <button key={value} type="button" aria-pressed={method === value}
+                  disabled={submitting}
+                  onClick={() => { setMethod(value); setFormError(null); setOtp(""); setPassword(""); setCodeSent(false); }}
+                  className="rounded-md border border-[var(--border-subtle)] px-3 py-2 text-sm aria-pressed:bg-[var(--bg-muted)]">
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <form onSubmit={method === "code" ? handleCodeLogin : handleEmailLogin} className="space-y-4">
               <div>
                 <label
                   htmlFor="login-email"
@@ -162,13 +217,13 @@ export default function LoginPage() {
                   required
                   disabled={submitting || !session?.authConfigured}
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => { setEmail(e.target.value); setCodeSent(false); setOtp(""); }}
                   placeholder="seu-email@empresa.com.br"
                   className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm text-[var(--text-primary)] disabled:bg-[var(--bg-muted)] disabled:opacity-60"
                 />
               </div>
 
-              <div>
+              {method === "password" ? <div>
                 <label
                   htmlFor="login-password"
                   className="block text-sm font-medium text-[var(--text-primary)]"
@@ -185,14 +240,29 @@ export default function LoginPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm text-[var(--text-primary)] disabled:bg-[var(--bg-muted)] disabled:opacity-60"
                 />
-              </div>
+              </div> : codeSent ? <div>
+                <p role="status" className="mb-3 text-sm text-[var(--text-secondary)]">
+                  Código solicitado. Verifique a caixa de entrada e o spam do seu e-mail autorizado.
+                </p>
+                <label htmlFor="login-code" className="block text-sm font-medium">Código de acesso</label>
+                <input id="login-code" type="text" inputMode="numeric" autoComplete="one-time-code"
+                  required minLength={6} maxLength={6} pattern="[0-9]{6}" value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  disabled={submitting}
+                  className="mt-1 w-full rounded-md border border-[var(--border-subtle)] bg-white px-3 py-2 text-sm" />
+                <button type="button" disabled={submitting}
+                  onClick={() => { setCodeSent(false); setOtp(""); setFormError(null); }}
+                  className="mt-2 text-sm underline">Solicitar outro código</button>
+              </div> : <p className="text-sm text-[var(--text-secondary)]">
+                Receba um código para entrar sem precisar criar uma senha.
+              </p>}
 
               <button
                 type="submit"
                 disabled={submitting || !session?.authConfigured}
                 className="w-full rounded-md bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {submitting ? "Entrando..." : "Entrar"}
+                {submitting ? "Aguarde..." : method === "code" && !codeSent ? "Enviar código de acesso" : "Entrar"}
               </button>
             </form>
 

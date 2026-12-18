@@ -76,6 +76,11 @@ export async function runCompanyAnalysis(
     );
   }
 
+  if (config.freeOnly && (input.publicDataConfirmed !== true ||
+      evidences.some((e) => !["website", "instagram", "google_listing", "public_document"].includes(e.kind)))) {
+    throw new AppError(422, "VALIDATION_ERROR", "No modo gratuito, confirme o uso apenas de informações públicas e selecione fontes públicas. Mensagens de clientes e anotações privadas não podem ser enviadas.");
+  }
+
   const usage = await repo.getDailyAiUsage(workspaceId, getStartOfUtcDay());
   if (usage.callsCount >= config.maxCallsPerDay || usage.tokensUsed >= config.maxTokensPerDay) {
     throw new AppError(
@@ -105,7 +110,7 @@ export async function runCompanyAnalysis(
         city: company.city,
         district: company.district,
         website: company.website,
-        notes: company.notes,
+        notes: config.freeOnly ? "" : company.notes,
       },
       profile: {
         name: profile.name,

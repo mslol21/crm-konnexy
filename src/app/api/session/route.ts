@@ -5,7 +5,9 @@ import { jsonItem } from "@/server/http/route-helpers";
 export async function GET(request: Request) {
   try {
     const status = await getSessionStatus(request);
-    return jsonItem(status);
+    const response = jsonItem(status);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   } catch (error) {
     return handleApiError(error);
   }
