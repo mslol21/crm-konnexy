@@ -25,6 +25,12 @@ Os modelos usados para desenvolver o software não são os modelos da IA dentro 
 
 ## Primeiro acesso e verificações manuais
 
+## Resultado observado em produção
+
+A migration 20261218000000_init foi aplicada em production e validation. O deploy 8180d12 passou nos 46 testes da suíte original desta configuração e ficou READY. /api/session confirmou banco e Neon Auth configurados; /api/companies retornou 401 sem sessão.
+
+O preflight real da IA retornou HTTP 403 customer_verification_required: a Vercel exige verificação da conta antes de liberar o Gateway. Nenhum crédito foi comprado e nenhuma recarga foi ativada. A aplicação trata esse bloqueio com uma mensagem específica. O token OIDC é lido do cabeçalho da Function em cada pedido, sem cache global de credenciais. O primeiro login do proprietário continua dependendo de sua ação e do código recebido na caixa postal.
+
 Abrir /login, informar o e-mail proprietário e escolher Código por e-mail. O usuário solicita e digita o código. Esse passo comprova acesso à caixa postal e não deve ser substituído por senha provisória compartilhada, leitura de OTP no banco ou bypass de autenticação.
 
 Após o acesso, conferir cadastro, recarga, tarefa, negociação, logout e restauração de sessão no navegador. Não confundir build e testes automatizados com comprovação do primeiro login real do proprietário. O estado do provedor de IA deve ser confirmado no ambiente publicado; autenticação negada ou créditos gratuitos indisponíveis não autorizam ativar cobrança.

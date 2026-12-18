@@ -16,7 +16,8 @@ export function isAiConfigured(): boolean {
   const apiKey = process.env.AI_API_KEY?.trim() ||
     (provider === "vercel-gateway" ? process.env.VERCEL_OIDC_TOKEN?.trim() : undefined);
   const model = process.env.AI_MODEL?.trim();
-  if (!apiKey || !model) return false;
+  const runtimeOidc = provider === "vercel-gateway" && process.env.VERCEL === "1";
+  if ((!apiKey && !runtimeOidc) || !model) return false;
   if (provider && !["openai-compatible", "vercel-gateway"].includes(provider)) return false;
   return true;
 }
@@ -34,7 +35,7 @@ export function getAiConfig(): AiConfig | null {
     baseUrl: process.env.AI_PROVIDER === "vercel-gateway"
       ? "https://ai-gateway.vercel.sh/v1"
       : (process.env.AI_BASE_URL?.trim() || "https://api.openai.com/v1").replace(/\/+$/, ""),
-    apiKey: (process.env.AI_API_KEY || process.env.VERCEL_OIDC_TOKEN)!.trim(),
+    apiKey: (process.env.AI_API_KEY || process.env.VERCEL_OIDC_TOKEN || "").trim(),
     model: process.env.AI_MODEL!.trim(),
     timeoutMs: parsePositiveInt(process.env.AI_TIMEOUT_MS, 20000),
     maxConcurrency: parsePositiveInt(process.env.AI_MAX_CONCURRENCY, 2),

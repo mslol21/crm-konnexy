@@ -4,6 +4,7 @@ import { getAiConfig, isAiConfigured } from "@/server/ai/config";
 import { DEMO_COMPANIES, DEMO_PROFILES, DEMO_WORKSPACE } from "@/contracts";
 import { runCompanyAnalysis } from "@/server/ai/analysis-service";
 import { DemoMemoryCrmRepository } from "@/server/repositories/demo-memory-crm-repository";
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-vercel-oidc-token": "request-oidc" }) }));
 
 const config = { provider: "vercel-gateway", baseUrl: "https://ai-gateway.vercel.sh/v1", apiKey: "fake-oidc",
   model: "nvidia/nemotron-3.5-lightning-free", timeoutMs: 5000, maxConcurrency: 1,
@@ -57,5 +58,19 @@ describe("IA somente gratuita", () => {
     }, { configOverride: config, providerOverride: { analyze, providerName: config.provider, modelName: config.model } }))
       .rejects.toMatchObject({ status: 422 });
     expect(analyze).not.toHaveBeenCalled();
+  });
+  it("lê OIDC do pedido em runtime sem armazenar o token na configuração", async () => {
+    vi.stubEnv("VERCEL", "1"); vi.stubEnv("AI_PROVIDER", "vercel-gateway");
+    vi.stubEnv("AI_API_KEY", ""); vi.stubEnv("VERCEL_OIDC_TOKEN", ""); vi.stubEnv("AI_MODEL", config.model);
+    expect(isAiConfigured()).toBe(true);
+    const runtimeConfig = getAiConfig()!;
+    expect(runtimeConfig.apiKey).toBe("");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("{}", { status: 403 }));
+    await expect(new OpenAiCompatibleProvider({ ...runtimeConfig, freeOnly: false }).analyze(input))
+      .rejects.toMatchObject({ status: 503 });
+    expect(fetchMock).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+      headers: expect.objectContaining({ Authorization: "Bearer request-oidc" }),
+    }));
+    expect(runtimeConfig.apiKey).toBe("");
   });
 });

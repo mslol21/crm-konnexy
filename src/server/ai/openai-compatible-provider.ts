@@ -1,4 +1,5 @@
 import { AnalysisOutputSchema, type AnalysisOutput } from "@/contracts";
+import { headers } from "next/headers";
 import { AppError } from "@/server/http/errors";
 import type { AiConfig } from "./config";
 import type { AiAnalysisProvider, AiAnalysisRequest, AiAnalysisResult } from "./provider";
@@ -73,6 +74,13 @@ export class OpenAiCompatibleProvider implements AiAnalysisProvider {
   }
 
   async analyze(request: AiAnalysisRequest): Promise<AiAnalysisResult> {
+    // Vercel injects OIDC into each Function request, not into runtime env.
+    // Resolve it per call; never cache a request credential in module state.
+    let apiKey = this.config.apiKey;
+    if (!apiKey && this.config.provider === "vercel-gateway" && process.env.VERCEL === "1") {
+      try { apiKey = (await headers()).get("x-vercel-oidc-token") || ""; } catch { /* no request context */ }
+    }
+    if (!apiKey) throw new AppError(503, "NOT_CONFIGURED", "Autenticação da IA indisponível neste ambiente.");
     if (this.config.freeOnly) {
       // Fail closed: never fall back to a paid model if a free offer changes.
       if (this.config.provider !== "vercel-gateway" ||
@@ -103,7 +111,7 @@ export class OpenAiCompatibleProvider implements AiAnalysisProvider {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${this.config.apiKey}`,
+          Authorization: `Bearer ${apiKey}`,
         },
         signal: AbortSignal.timeout(this.config.timeoutMs),
         body: JSON.stringify({
@@ -130,6 +138,12 @@ export class OpenAiCompatibleProvider implements AiAnalysisProvider {
     }
 
     if (!response.ok) {
+      if (this.config.provider === "vercel-gateway" && response.status === 403) {
+        const error = await response.json().catch(() => ({}));
+        if (error?.error?.code === "customer_verification_required" || error?.error?.type === "customer_verification_required") {
+          throw new AppError(503, "UPSTREAM_UNAVAILABLE", "A Vercel exige verificar a conta para liberar a IA gratuita. Nenhuma compra de créditos ou cobrança automática foi ativada.");
+        }
+      }
       throw new AppError(
         503,
         "UPSTREAM_UNAVAILABLE",
