@@ -1,0 +1,21 @@
+# Dependências
+node_modules/
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# Ambiente e segredos locais
+.env
+.env.*
+!.env.example
+
+# Worktrees paralelas
+.worktrees/
+
+# Testes e artefatos
+coverage/
+*.tsbuildinfo
+.vercel
