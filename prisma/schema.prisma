@@ -1,0 +1,280 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum WorkspaceRole {
+  owner
+}
+
+enum DealStage {
+  researched
+  contacted
+  replied
+  qualified
+  proposal
+  won
+  lost
+}
+
+enum ActivityKind {
+  research_note
+  contact_attempt
+  reply_received
+  qualification_confirmed
+  proposal_sent
+  deal_won
+  deal_lost
+  opt_out_requested
+  general_note
+}
+
+enum TaskStatus {
+  pending
+  completed
+  cancelled
+}
+
+enum EvidenceKind {
+  website
+  instagram
+  google_listing
+  customer_message
+  public_document
+  manual_observation
+}
+
+model Workspace {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  memberships           Membership[]
+  prospectingProfiles   ProspectingProfile[]
+  companies             Company[]
+  deals                 Deal[]
+  activities            Activity[]
+  tasks                 Task[]
+  evidences             Evidence[]
+  analyses              Analysis[]
+  importPreviewSessions ImportPreviewSession[]
+  importBatchLogs       ImportBatchLog[]
+  aiRequestLogs         AiRequestLog[]
+}
+
+model Membership {
+  id          String        @id @default(uuid()) @db.Uuid
+  workspaceId String        @db.Uuid
+  userId      String
+  role        WorkspaceRole @default(owner)
+  createdAt   DateTime      @default(now()) @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+model ProspectingProfile {
+  id                String   @id @default(uuid()) @db.Uuid
+  workspaceId       String   @db.Uuid
+  name              String
+  offer             String
+  segments          String[]
+  regions           String[]
+  needSignals       String[]
+  exclusionCriteria String[]
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+
+  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deals     Deal[]
+  analyses  Analysis[]
+
+  @@index([workspaceId])
+}
+
+model Company {
+  id               String    @id @default(uuid()) @db.Uuid
+  workspaceId      String    @db.Uuid
+  name             String
+  segment          String
+  city             String
+  district         String?
+  website          String?
+  instagram        String?
+  businessEmail    String?
+  businessPhone    String?
+  normalizedDomain String?
+  normalizedEmail  String?
+  normalizedPhone  String?
+  sourceUrl        String?
+  sourceObservedAt DateTime? @db.Timestamptz(3)
+  notes            String    @default("")
+  doNotContact     Boolean   @default(false)
+  archivedAt       DateTime? @db.Timestamptz(3)
+  version          Int       @default(1)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
+  workspace  Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  deals      Deal[]
+  activities Activity[]
+  tasks      Task[]
+  evidences  Evidence[]
+  analyses   Analysis[]
+
+  @@index([workspaceId])
+  @@index([workspaceId, archivedAt])
+  @@index([workspaceId, normalizedDomain])
+  @@index([workspaceId, normalizedEmail])
+  @@index([workspaceId, normalizedPhone])
+}
+
+model Deal {
+  id                   String    @id @default(uuid()) @db.Uuid
+  workspaceId          String    @db.Uuid
+  companyId            String    @db.Uuid
+  prospectingProfileId String?   @db.Uuid
+  service              String
+  estimatedValueCents  Int?
+  stage                DealStage @default(researched)
+  lostReason           String?
+  version              Int       @default(1)
+  createdAt            DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @db.Timestamptz(3)
+
+  workspace          Workspace           @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  company            Company             @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  prospectingProfile ProspectingProfile? @relation(fields: [prospectingProfileId], references: [id], onDelete: SetNull)
+  activities         Activity[]
+  tasks              Task[]
+
+  @@index([workspaceId])
+  @@index([workspaceId, companyId])
+  @@index([workspaceId, stage])
+  @@index([workspaceId, prospectingProfileId])
+}
+
+model Activity {
+  id          String       @id @default(uuid()) @db.Uuid
+  workspaceId String       @db.Uuid
+  companyId   String       @db.Uuid
+  dealId      String?      @db.Uuid
+  kind        ActivityKind
+  occurredAt  DateTime     @default(now()) @db.Timestamptz(3)
+  note        String
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  deal      Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, companyId])
+  @@index([workspaceId, dealId])
+  @@index([workspaceId, occurredAt])
+}
+
+model Task {
+  id          String     @id @default(uuid()) @db.Uuid
+  workspaceId String     @db.Uuid
+  companyId   String?    @db.Uuid
+  dealId      String?    @db.Uuid
+  title       String
+  dueAt       DateTime   @db.Timestamptz(3)
+  status      TaskStatus @default(pending)
+  completedAt DateTime?  @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  company   Company?  @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  deal      Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+
+  @@index([workspaceId, status, dueAt])
+  @@index([workspaceId, companyId])
+  @@index([workspaceId, dealId])
+}
+
+model Evidence {
+  id          String       @id @default(uuid()) @db.Uuid
+  workspaceId String       @db.Uuid
+  companyId   String       @db.Uuid
+  sourceUrl   String
+  observedAt  DateTime     @db.Timestamptz(3)
+  excerpt     String
+  kind        EvidenceKind
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, companyId])
+}
+
+model Analysis {
+  id                   String   @id @default(uuid()) @db.Uuid
+  workspaceId          String   @db.Uuid
+  companyId            String   @db.Uuid
+  prospectingProfileId String   @db.Uuid
+  evidenceIds          String[] @db.Uuid
+  inputVersion         Int
+  output               Json
+  provider             String
+  model                String
+  createdAt            DateTime @default(now()) @db.Timestamptz(3)
+
+  workspace          Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  company            Company            @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  prospectingProfile ProspectingProfile @relation(fields: [prospectingProfileId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, companyId, createdAt])
+}
+
+model ImportPreviewSession {
+  id          String   @id @default(uuid()) @db.Uuid
+  workspaceId String   @db.Uuid
+  contentHash String
+  payload     Json
+  expiresAt   DateTime @db.Timestamptz(3)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@index([workspaceId, contentHash])
+  @@index([expiresAt])
+}
+
+model ImportBatchLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  workspaceId    String   @db.Uuid
+  contentHash    String
+  idempotencyKey String
+  createdCount   Int
+  updatedCount   Int
+  skippedCount   Int
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, contentHash])
+  @@unique([workspaceId, idempotencyKey])
+}
+
+model AiRequestLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  workspaceId    String   @db.Uuid
+  idempotencyKey String
+  analysisId     String?  @db.Uuid
+  tokensUsed     Int      @default(0)
+  provider       String
+  model          String
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, idempotencyKey])
+  @@index([workspaceId, createdAt])
+}

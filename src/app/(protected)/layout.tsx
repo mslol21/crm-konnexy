@@ -1,25 +1,22 @@
 import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
+import { getProtectedLayoutContext } from "@/server/auth/session";
 
-export default function ProtectedLayout({ children }: { children: ReactNode }) {
+export const dynamic = "force-dynamic";
+
+export default async function ProtectedLayout({ children }: { children: ReactNode }) {
+  const session = await getProtectedLayoutContext();
+
+  if (!session) {
+    redirect("/login");
+  }
+
   return (
     <AppShell
-      user={{
-        id: "base-stub",
-        email: "proprietario@konnexy.local",
-        name: "Proprietário (Stub Base)",
-      }}
-      workspace={{
-        id: "11111111-1111-4111-8111-111111111111",
-        name: "Konnexy Interno",
-      }}
-      systemStatus={{
-        demoMode: false,
-        authConfigured: false,
-        dbConfigured: false,
-        aiConfigured: false,
-        blockers: ["Integração de autenticação do servidor pendente (Agente B)."],
-      }}
+      user={session.user}
+      workspace={session.workspace}
+      systemStatus={session.systemStatus}
     >
       {children}
     </AppShell>
