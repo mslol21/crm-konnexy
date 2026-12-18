@@ -31,6 +31,7 @@ import { DealStageBadge, TaskStatusBadge } from "@/components/ui/StatusBadge";
 import { LoadingState } from "@/components/ui/StateBlocks";
 import { DealStageModal } from "@/components/deals/DealStageModal";
 import { CompanyAiPanel } from "@/components/companies/CompanyAiPanel";
+import { OutreachWorkbench } from "@/components/companies/OutreachWorkbench";
 import {
   fromLocalDateTimeInputToIsoUtc,
   isTaskOverdue,
@@ -531,6 +532,13 @@ export function CompanyDetailView({ companyId }: { companyId: string }) {
           </button>
         </div>
       </div>
+
+      <OutreachWorkbench
+        company={company}
+        deals={deals}
+        onActivityCreated={(activity) => setActivities((current) => [activity, ...current])}
+        onTaskCreated={(task) => setTasks((current) => [task, ...current])}
+      />
 
       {/* Cadastro com controle de versão */}
       <section
