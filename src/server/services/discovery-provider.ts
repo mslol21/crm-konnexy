@@ -88,7 +88,7 @@ export async function fetchDiscoveryCandidates(input: DiscoverySearchInput, obse
   try {
     // The provider explicitly permits commercial use without API keys. Never send user/company notes.
     const response = await fetch("https://overpass.private.coffee/api/interpreter", {
-      method: "POST", cache: "no-store", signal: AbortSignal.timeout(25000), redirect: "error",
+      method: "POST", cache: "no-store", signal: AbortSignal.timeout(25000), redirect: "follow",
       headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "KonnexyCRM/1.0 (+https://crm.konnexy.com.br)", Accept: "application/json" },
       body: new URLSearchParams({ data: buildDiscoveryQuery(input) }),
     });
