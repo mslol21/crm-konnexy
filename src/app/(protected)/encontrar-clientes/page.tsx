@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Check, Copy, ExternalLink, Search } from "lucide-react";
 import { DISCOVERY_REGIONS, DISCOVERY_SEGMENTS, DISCOVERY_SERVICES, discoveryServiceMatchesSegment, type DiscoveryCandidate, type DiscoverySearchInput, type DiscoverySearchResult } from "@/contracts/discovery";
 import { discoveryClient } from "@/lib/discovery-client";
+import { GoogleMapsReference } from "@/components/companies/GoogleMapsReference";
 import { AlertBanner } from "@/components/ui/AlertBanner";
 import { companyResearchLink, safePublicLink } from "@/components/companies/prospecting-helpers";
 
@@ -88,8 +89,9 @@ export default function EncontrarClientesPage() {
       <header>
         <p className="text-xs font-semibold uppercase tracking-widest text-[var(--accent-primary)]">Prospecção Konnexy</p>
         <h1 className="mt-1 text-2xl font-bold sm:text-3xl">Encontrar clientes</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">Escolha o que quer vender e onde prospectar. Busque empresas reais, confira os dados e salve as melhores para acompanhar no CRM.</p>
+        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-[var(--text-secondary)]">Use o Google Maps como referência para pesquisar e conferir empresas. Registre sua oportunidade com o link do perfil e acompanhe a abordagem no CRM.</p>
       </header>
+      <GoogleMapsReference selection={input} />
       <form onSubmit={(event) => void search(event)} className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5">
         <div className="grid gap-4 md:grid-cols-3">
           <label className="text-sm font-semibold" htmlFor="discovery-service">Seu serviço<select id="discovery-service" className={fieldClass} value={input.service} disabled={loading || saving} onChange={(event) => { const service = event.target.value as DiscoverySearchInput["service"]; setInput({ ...input, service, segment: discoveryServiceMatchesSegment(service, input.segment) ? input.segment : service === "cardapio" ? "restaurante" : "petshop" }); }}>{Object.entries(DISCOVERY_SERVICES).map(([key, value]) => <option key={key} value={key}>{value.label}</option>)}</select></label>

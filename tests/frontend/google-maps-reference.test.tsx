@@ -1,0 +1,36 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { GoogleMapsReference } from "@/components/companies/GoogleMapsReference";
+const selection = {region:"guaianases",segment:"petshop",service:"website"} as const;
+afterEach(()=>{cleanup();vi.restoreAllMocks();});
+it("abre a pesquisa do Maps e só salva a oportunidade após preenchimento e confirmação", async()=>{
+  const fetcher=vi.spyOn(globalThis,"fetch").mockResolvedValue(new Response(JSON.stringify({data:{companyId:"123",created:true}}),{status:201}));
+  const user=userEvent.setup();
+  render(<GoogleMapsReference selection={selection}/>);
+  const link=screen.getByRole("link",{name:"Pesquisar empresas no Google Maps"});
+  const url=new URL(link.getAttribute("href")!);
+  expect(url.hostname).toBe("www.google.com");
+  expect(url.searchParams.get("api")).toBe("1");
+  expect(url.searchParams.get("query")).toContain("Guaianases");
+  expect(fetcher).not.toHaveBeenCalled();
+  await user.click(screen.getByText("Registrar empresa escolhida e oportunidade"));
+  await user.type(screen.getByLabelText("Empresa que você confirmou"),"Empresa fictícia do teste");
+  await user.type(screen.getByLabelText("Link do perfil no Google Maps"),"https://maps.app.goo.gl/teste");
+  await user.type(screen.getByLabelText("Sua observação e próximo passo"),"Confirmar no site como recebe novos contatos.");
+  await user.click(screen.getByRole("button",{name:"Salvar oportunidade com referência do Maps"}));
+  await waitFor(()=>expect(fetcher).toHaveBeenCalledTimes(1));
+  expect(await screen.findByRole("link",{name:"Abrir ficha da empresa"})).toHaveAttribute("href","/empresas/123");
+});
+it("rejeita link fora do Maps sem enviar ou perder campos",async()=>{
+  const fetcher=vi.spyOn(globalThis,"fetch");
+  const user=userEvent.setup();
+  render(<GoogleMapsReference selection={selection}/>);
+  await user.click(screen.getByText("Registrar empresa escolhida e oportunidade"));
+  await user.type(screen.getByLabelText("Empresa que você confirmou"),"Empresa teste");
+  await user.type(screen.getByLabelText("Link do perfil no Google Maps"),"https://example.com");
+  await user.click(screen.getByRole("button",{name:"Salvar oportunidade com referência do Maps"}));
+  expect(await screen.findByText("Cole um link HTTPS do Google Maps.")).toBeInTheDocument();
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(screen.getByLabelText("Empresa que você confirmou")).toHaveValue("Empresa teste");
+});

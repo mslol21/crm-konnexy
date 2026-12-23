@@ -16,8 +16,8 @@ export function ProspectingGuide() {
       </div>
       <ol className="mt-6 grid gap-3 text-sm sm:grid-cols-2 xl:grid-cols-4">
         {[
-          ["1", "Pesquisar", "Escolha serviço, segmento e região."],
-          ["2", "Conferir", "Abra a fonte e confirme a necessidade."],
+          ["1", "Pesquisar", "Escolha o público e pesquise no Google Maps."],
+          ["2", "Conferir", "Confira o perfil, o site e a necessidade com a empresa."],
           ["3", "Conversar", "Adapte o rascunho e faça a abordagem."],
           ["4", "Acompanhar", "Registre a resposta, a tarefa e a proposta."],
         ].map(([number, title, description]) => (
